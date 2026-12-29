@@ -6,6 +6,10 @@
 - Gongs inside recordings are blocks of their own, and stations and notices start with the speech
 - The trams of Hannover are gone, because they were recorded outdoors with a lot of noise
 - The male train voice also has the special announcements of the S-Bahn Rhein-Main
+- "Nächster Halt", station, lines to change to and last stop are blocks of their own for metronom and both voices of the Hamburg U-Bahn
+- The voices of trains and stations have the names of their speakers, and the English train recordings are one voice
+- The list only shows voices that speak the chosen language
+- The voice "Start" is gone, because it only had 11 stations
 
 ## 1.1.0
 

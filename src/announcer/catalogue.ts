@@ -66,7 +66,7 @@ function clipsOfOwnVoice({ name, folder, clips: own }: OwnVoice): Clip[] {
 
 const ownClips = (found?.own ?? []).flatMap(clipsOfOwnVoice);
 
-const maleTrainSets: ReadonlySet<string> = new Set([
+const trainSets: ReadonlySet<string> = new Set([
   "regional",
   "north",
   "ic2",
@@ -77,23 +77,33 @@ const maleTrainSets: ReadonlySet<string> = new Set([
   "rhein-main-sbahn",
 ]);
 
-const maleTrainVoice = {
+const germanTrainVoice = {
   id: "male-train-voice",
-  name: "Male train voice",
+  name: "Ingo Ruff (trains)",
   badge: "TRAIN",
 };
 
+const englishTrainVoice = {
+  id: "english-train-voice",
+  name: "Yvette Coetzee-Hannemann (trains)",
+  badge: "TRAIN",
+};
+
+const trainVoices = [germanTrainVoice, englishTrainVoice];
+
+const splitVoices = ["hamburg-anke", "hamburg-ingrid"];
+
 function withSpeaker(clip: Clip): Clip {
   const { voice, language } = clip;
-  if (voice === null || !maleTrainSets.has(voice.id)) {
+  if (voice === null || !trainSets.has(voice.id)) {
     return clip;
   }
   return {
     ...clip,
-    voice:
-      language === "en"
-        ? { ...voice, name: `${voice.name}, English` }
-        : { ...voice, ...maleTrainVoice },
+    voice: {
+      ...voice,
+      ...(language === "en" ? englishTrainVoice : germanTrainVoice),
+    },
   };
 }
 
@@ -120,12 +130,18 @@ function withoutRepeated(spoken: readonly Clip[]): Clip[] {
 
 const clipsByVoice = Map.groupBy(clips, ({ voice }) => voice?.id ?? null);
 
-clipsByVoice.set(
-  maleTrainVoice.id,
-  withoutRepeated(clipsByVoice.get(maleTrainVoice.id) ?? []).sort((a, b) =>
-    a.text.localeCompare(b.text, "de"),
-  ),
-);
+for (const { id } of trainVoices) {
+  clipsByVoice.set(
+    id,
+    withoutRepeated(clipsByVoice.get(id) ?? []).sort((a, b) =>
+      a.text.localeCompare(b.text, "de"),
+    ),
+  );
+}
+
+for (const id of splitVoices) {
+  clipsByVoice.set(id, withoutRepeated(clipsByVoice.get(id) ?? []));
+}
 
 const countsByVoice = new Map(
   Array.from(clipsByVoice, ([voice, spoken]) => {
@@ -142,7 +158,7 @@ const voicesById = new Map(clips.map(({ voice }) => [voice?.id, voice]));
 export const voices: readonly Voice[] = [
   ...new Set([
     ...ownClips.map(({ voice }) => voice?.id),
-    maleTrainVoice.id,
+    ...trainVoices.map(({ id }) => id),
     ...knownVoices.map(({ id }) => id),
   ]),
 ]
@@ -158,6 +174,42 @@ export const hasRecordings = hasStationVoice || voices.length > 0;
 export const firstVoice: string | null = hasStationVoice
   ? null
   : (voices[0]?.id ?? null);
+
+export function stationVoiceName(language: Language): string {
+  return language === "dt"
+    ? "Alisa Palmer (stations)"
+    : "Station announcements";
+}
+
+function speaks({ id }: Voice, language: Language): boolean {
+  const spoken = clipsByVoice.get(id) ?? [];
+  return (
+    spoken.some((clip) => clip.language === language) ||
+    spoken.every((clip) => clip.language === null)
+  );
+}
+
+const voicesByLanguage = new Map(
+  languages.map((language) => [
+    language,
+    voices.filter((voice) => speaks(voice, language)),
+  ]),
+);
+
+export function voicesIn(language: Language): readonly Voice[] {
+  return voicesByLanguage.get(language) ?? [];
+}
+
+export function voiceIn(
+  language: Language,
+  chosen: string | null,
+): string | null {
+  const offered = voicesIn(language);
+  if (chosen === null || offered.some(({ id }) => id === chosen)) {
+    return chosen;
+  }
+  return hasStationVoice ? null : (offered[0]?.id ?? chosen);
+}
 
 function hasMainClips(language: Language, folder: string): boolean {
   return clips.some(

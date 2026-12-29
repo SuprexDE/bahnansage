@@ -185,12 +185,14 @@ function clipOfVoice(voice: Voice, keyFolder: string, row: VoiceRow): Clip[] {
     typeof cell === "string" ? cell : "",
   );
   const [start, end] = row.filter((cell) => typeof cell === "number");
+  const mark = row[5];
+  const usualMark = end === undefined ? "" : gongMark;
   if (!path || !group || !text || !isGroup(group)) {
     return [];
   }
   return [
     {
-      key: `${keyFolder}/${path}${end === undefined ? "" : gongMark}`,
+      key: `${keyFolder}/${path}${typeof mark === "string" ? mark : usualMark}`,
       voice,
       group,
       language: languages.find((known) => known === language) ?? null,
@@ -236,8 +238,8 @@ export function pathsOf(clip: Clip, tone: Tone): string[] {
     return [];
   }
   if (clip.voice !== null) {
-    const path = clip.key.slice(clip.folder.length + 1);
-    return [path.endsWith(gongMark) ? path.slice(0, -gongMark.length) : path];
+    const [path = ""] = clip.key.slice(clip.folder.length + 1).split("#");
+    return [path];
   }
   if (clip.language === null) {
     return [`gong/${clip.file}.wav`];

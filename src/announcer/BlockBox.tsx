@@ -18,7 +18,8 @@ import {
   hasStationVoice,
   largestGroupOf,
   shownLanguages,
-  voices,
+  stationVoiceName,
+  voicesIn,
   type Group,
   type Language,
 } from "./catalogue";
@@ -238,8 +239,10 @@ export const BlockBox = memo(function BlockBox({
               setExtra({ text, language, pages: 1 });
             }}
           >
-            {hasStationVoice && <option value="">Station announcements</option>}
-            {voices.map(({ id, name }) => (
+            {hasStationVoice && (
+              <option value="">{stationVoiceName(language)}</option>
+            )}
+            {voicesIn(language).map(({ id, name }) => (
               <option key={id} value={id}>
                 {name}
               </option>

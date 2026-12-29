@@ -24,6 +24,7 @@ import {
   firstVoice,
   isKnownClip,
   spokenLanguage,
+  voiceIn,
   type Language,
   type Tone,
 } from "./catalogue";
@@ -107,7 +108,8 @@ export function Announcer() {
   const [chosenChain, setChosenChain] = useState<string | null>(null);
   const [text, setText] = useState("");
   const [language, setLanguage] = useState(firstLanguage);
-  const [voice, setVoice] = useState(firstVoice);
+  const [chosenVoice, setVoice] = useState(firstVoice);
+  const voice = voiceIn(language, chosenVoice);
   const announced = spokenLanguage(language);
   const searchedText = useDeferredValue(text);
   const [swapping, setSwapping] = useState<SwapRequest | null>(null);
