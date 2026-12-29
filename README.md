@@ -20,6 +20,7 @@ The recordings are not part of this repository. They are files on your own serve
 | `uestra_hannover` | Hannover trams                                        |
 | `Hochbahn`        | Hamburg U-Bahn                                        |
 | `S-Bahn Hamburg`  | S-Bahn Hamburg                                        |
+| `oebb`            | Trains in Austria, all files in one folder            |
 | `sound-effects`   | Background sounds, with the folder `Vol 4`            |
 
 Only `blechelse` is needed. Without another folder, the blocks of its voices stay silent. Upper and lower case matter.

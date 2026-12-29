@@ -99,7 +99,7 @@ const tips: readonly Tip[] = [
     text: "In a hurry? Double-click a block on the left to add it to the end of your announcement.",
   },
   {
-    text: "I am not alone. Choose another voice on the left: Berlin U-Bahn, metronom, Hannover trams and more.",
+    text: "I am not alone. Choose another voice on the left: Berlin U-Bahn, Hannover trams, Austrian trains and more.",
   },
   {
     text: "Every good announcement starts with a gong. There are several under Gongs, one of them French.",

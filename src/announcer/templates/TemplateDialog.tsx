@@ -4,6 +4,8 @@ import { Dialog } from "../Dialogs";
 import type { Block } from "../model";
 import { StationField } from "./StationField";
 import {
+  austrianCallOptions,
+  austrianRouteOptions,
   buildTemplate,
   defaultValues,
   delayOptions,
@@ -186,6 +188,24 @@ function fieldsOf(values: Values, change: Change): Record<Field, ReactNode> {
           {noticeOptions.find(({ value }) => value === values.notice)?.label}
         </p>
       </>
+    ),
+    austrianRoute: (
+      <SelectField
+        label="Route"
+        value={values.austrianRoute}
+        options={austrianRouteOptions}
+        onChange={(austrianRoute) => {
+          change({ austrianRoute, austrianCall: "0" });
+        }}
+      />
+    ),
+    austrianCall: (
+      <SelectField
+        label="Announcement"
+        value={values.austrianCall}
+        options={austrianCallOptions(values.austrianRoute)}
+        onChange={changeText("austrianCall")}
+      />
     ),
   };
 }

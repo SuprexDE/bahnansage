@@ -8,7 +8,7 @@ const afterGong = 0.55;
 const audibleLevel = 0.012;
 
 const sentenceBeginnings =
-  /^(grund dafur|ich wiederhole|wir bitten|wir informieren|achtung|bitte|vorsicht|hinweis|sicherheitshinweis|berichtigung|ihre nachsten|die turen|dieser zug|information|i repeat|we apologise|please|caution|attention|your next|the doors|je repete|nous vous|priere|veuillez|vos prochaines|les portes|ceci est du|planmassige anschlusszuge|diese zugfahrt endet|die wagen der 1 klasse|we cannot guarantee|do not board|you will find|les correspondances|ce train termine|les voitures de premiere classe|montez dans)( |$)/;
+  /^(grund dafur|ich wiederhole|wir bitten|wir informieren|achtung|bitte|vorsicht|hinweis|sicherheitshinweis|berichtigung|ihre nachsten|die turen|dieser zug|information|i repeat|we apologise|please|caution|attention|your next|the doors|je repete|nous vous|priere|veuillez|vos prochaines|les portes|ceci est du|planmassige anschlusszuge|diese zugfahrt endet|die wagen der 1 klasse|we cannot guarantee|do not board|you will find|les correspondances|ce train termine|les voitures de premiere classe|montez dans|nachster halt|nachste station|umsteigmoglichkeit|fur ihre anschlusse|beachten sie|bedarfshalt|endstation|sehr geehrte)( |$)/;
 const partBeginnings =
   /^(uber|via|abfahrt|ankunft|departure|arrival|scheduled|due to|depart|arrivee prevue|heute|fallt|voraussichtlich|today|delayed|has been|partira|ne circulera)( |$)/;
 

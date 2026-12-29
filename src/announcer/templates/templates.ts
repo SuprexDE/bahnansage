@@ -19,9 +19,10 @@ import {
   repeated,
   words,
 } from "../germanClips";
-import type { Block } from "../model";
+import { blockOf, type Block } from "../model";
 import { clipsOfNumber } from "../numbers";
 import { translated } from "../translating";
+import { austrianRoutes, callsOnRoute, textOfCall } from "./austria";
 
 export const templateIds = [
   "arriving",
@@ -31,6 +32,7 @@ export const templateIds = [
   "cancellation",
   "passing",
   "safety",
+  "austria",
 ] as const;
 export type TemplateId = (typeof templateIds)[number];
 
@@ -43,7 +45,9 @@ export type Field =
   | "time"
   | "delay"
   | "reason"
-  | "notice";
+  | "notice"
+  | "austrianRoute"
+  | "austrianCall";
 
 interface Template {
   name: string;
@@ -72,6 +76,10 @@ export const templates: Record<TemplateId, Template> = {
   },
   passing: { name: "Train passes through", fields: ["platform"] },
   safety: { name: "Safety notice", fields: ["notice"] },
+  austria: {
+    name: "On board in Austria",
+    fields: ["austrianRoute", "austrianCall"],
+  },
 };
 
 export interface StationChoice {
@@ -91,6 +99,8 @@ export interface Values {
   delay: string;
   reason: string;
   notice: string;
+  austrianRoute: string;
+  austrianCall: string;
 }
 
 const noStation: StationChoice = { file: "", text: "" };
@@ -107,6 +117,8 @@ export const defaultValues: Values = {
   delay: "010",
   reason: "",
   notice: "001",
+  austrianRoute: austrianRoutes[0] ?? "",
+  austrianCall: "0",
 };
 
 export interface Option {
@@ -141,6 +153,17 @@ export const noticeOptions = optionsOf(noticeFolder);
 export const sectionOptions = optionsOf(sectionFolder).filter(({ value }) =>
   /^[a-h]_(und|bis)_[a-h]$/.test(value),
 );
+
+export const austrianRouteOptions: readonly Option[] = austrianRoutes.map(
+  (name) => ({ value: name, label: name }),
+);
+
+export function austrianCallOptions(route: string): Option[] {
+  return callsOnRoute(route).map((call, index) => ({
+    value: String(index),
+    label: textOfCall(call),
+  }));
+}
 
 export type Built = { blocks: Block[] } | { problem: string };
 
@@ -250,6 +273,10 @@ const builders: Record<TemplateId, (values: Values) => Block[]> = {
   ],
   passing: ({ platform }) => passingAt(platformClips(platform, "a platform")),
   safety: ({ notice }) => german(noticeFolder, notice),
+  austria: ({ austrianRoute, austrianCall }) =>
+    (callsOnRoute(austrianRoute)[Number(austrianCall)] ?? []).map((clip) =>
+      blockOf(clip),
+    ),
 };
 
 export function buildTemplate(
@@ -259,6 +286,9 @@ export function buildTemplate(
 ): Built {
   try {
     const spoken = builders[template](values);
+    if (template === "austria") {
+      return { blocks: spoken };
+    }
     return { blocks: [...gong(language), ...translated(spoken, language)] };
   } catch (error) {
     if (error instanceof Missing) {
