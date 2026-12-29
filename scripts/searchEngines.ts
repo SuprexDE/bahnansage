@@ -17,6 +17,13 @@ function tagsFor(address: string): HtmlTagDescriptor[] {
     attrs: { property: name, content },
     injectTo: "head",
   });
+  const website = {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    name: "Bahnansage",
+    alternateName: new URL(address).hostname,
+    url: address,
+  };
   const application = {
     "@context": "https://schema.org",
     "@type": "WebApplication",
@@ -46,7 +53,7 @@ function tagsFor(address: string): HtmlTagDescriptor[] {
     {
       tag: "script",
       attrs: { type: "application/ld+json" },
-      children: JSON.stringify(application),
+      children: JSON.stringify([website, application]),
       injectTo: "head",
     },
   ];

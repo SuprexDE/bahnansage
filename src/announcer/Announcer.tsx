@@ -19,7 +19,9 @@ import { SplitFlapBoard } from "./board/SplitFlapBoard";
 import { BuildingArea, type AreaActions } from "./BuildingArea";
 import {
   canAnnounce,
+  canBeRandom,
   firstLanguage,
+  firstVoice,
   isKnownClip,
   spokenLanguage,
   type Language,
@@ -58,6 +60,7 @@ import { counted, languageNames } from "./looks";
 import { blockMenu, chainMenu, markedMenu, openMenu, stockMenu } from "./menus";
 import { copyOf, type Block, type Chain, type ClipBlock } from "./model";
 import { randomAnnouncement } from "./random";
+import { randomOnBoard } from "./randomOnBoard";
 import { SentenceLine } from "./SentenceLine";
 import { splitBefore, takenOut } from "./snapping";
 import { blocksOfSentence } from "./sentence";
@@ -104,6 +107,7 @@ export function Announcer() {
   const [chosenChain, setChosenChain] = useState<string | null>(null);
   const [text, setText] = useState("");
   const [language, setLanguage] = useState(firstLanguage);
+  const [voice, setVoice] = useState(firstVoice);
   const announced = spokenLanguage(language);
   const searchedText = useDeferredValue(text);
   const [swapping, setSwapping] = useState<SwapRequest | null>(null);
@@ -390,12 +394,19 @@ export function Announcer() {
     setMessage(`Added in ${languageNames[to]} below.`);
   };
   const random = () => {
-    const blocks = randomAnnouncement(announced);
+    const made =
+      voice === null
+        ? {
+            language: announced,
+            blocks: canAnnounce ? randomAnnouncement(announced) : [],
+          }
+        : randomOnBoard(voice, language);
+    const { blocks } = made;
     if (blocks.length === 0) {
-      setMessage("No random announcement could be made. Try again.");
+      setMessage("No random announcement could be made. Try another voice.");
       return;
     }
-    addChain(blocks, announced);
+    addChain(blocks, made.language);
     play(blocks);
     setMessage("Attention please, a random announcement.");
   };
@@ -808,7 +819,7 @@ export function Announcer() {
         },
     play: selectedChain === null ? null : playSelected,
     stop: isAudible ? stop : null,
-    random: canAnnounce ? random : null,
+    random: canBeRandom ? random : null,
     templates: hasTemplates
       ? () => {
           setDialog("templates");
@@ -863,6 +874,8 @@ export function Announcer() {
             ref={zones.attach("box")}
             text={searchedText}
             language={language}
+            voice={voice}
+            onVoice={setVoice}
             sounds={state.sounds}
             onPress={box.press}
             onHear={box.hear}
@@ -903,17 +916,23 @@ export function Announcer() {
             />
           </div>
         </div>
-        <div className="ab-status" hidden={isLive}>
-          <span>{`${counted(blockCount, "block")}, ${counted(joined.length, "announcement")}`}</span>
-          <span className="ab-long">{selectionText}</span>
+        <div className="ab-status">
+          {!isLive && (
+            <>
+              <span>{`${counted(blockCount, "block")}, ${counted(joined.length, "announcement")}`}</span>
+              <span className="ab-long">{selectionText}</span>
+            </>
+          )}
           <span className="ab-message" role="status">
-            {message}
+            {isLive ? "" : message}
           </span>
-          <progress
-            aria-label="Playback"
-            max={Math.max(1, queue.length)}
-            value={state.isPlaying ? Math.max(0, playingAt) + 1 : 0}
-          />
+          {!isLive && (
+            <progress
+              aria-label="Playback"
+              max={Math.max(1, queue.length)}
+              value={state.isPlaying ? Math.max(0, playingAt) + 1 : 0}
+            />
+          )}
         </div>
       </div>
       {swapping !== null && (

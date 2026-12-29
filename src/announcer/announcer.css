@@ -262,8 +262,7 @@
   display: flex;
 }
 
-.ab-main[hidden],
-.ab-status[hidden] {
+.ab-main[hidden] {
   display: none;
 }
 
@@ -926,7 +925,9 @@
   animation: ab-blink 4.4s forwards;
 }
 
-.ab-status {
+.ab-window .ab-status {
+  box-sizing: content-box;
+  padding-bottom: env(safe-area-inset-bottom);
   flex: none;
   display: flex;
   align-items: center;
@@ -1246,6 +1247,15 @@
 @media (pointer: coarse) {
   .ab-window .ab-commands {
     height: 44px;
+  }
+
+  .ab-window .ab-status {
+    height: 33px;
+    font-size: 13px;
+  }
+
+  .ab-window .ab-status > :is(a, span) {
+    line-height: 33px;
   }
 
   .ab-commands > div > button {

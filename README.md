@@ -49,7 +49,7 @@ Put every file into the folder of a voice, not directly into `own`. Load the pag
 - **Readable files:** the folder and its files have to be readable for everybody, because the containers run without root: `chmod -R a+rX recordings`.
 - **Rights:** only publish recordings you are allowed to publish.
 
-With recordings of your own you can put blocks together, write sentences, save and export. Random announcements, templates, live trains, suggestions and translations need the DB set `blechelse` below, because they follow its sentences. Only the template "On board in Austria" needs `oebb` instead.
+With recordings of your own you can put blocks together, write sentences, save and export. "Random" works too: it picks a station or a notice, and adds phrases that start with `Nächster Halt`, `Ausstieg`, `Next stop` or `Exit` and gongs with `Gong` or `Jingle` in their name. Random station announcements with trains and times, templates, live trains, suggestions and translations need the DB set `blechelse` below, because they follow its sentences. Only the template "On board in Austria" needs `oebb` instead.
 
 ## Known sets
 

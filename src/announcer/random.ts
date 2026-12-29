@@ -59,7 +59,8 @@ const longDistanceTrains = ["ice", "ic", "ec"];
 const notices = ["001", "002", "005", "006"];
 const longDelays = ["030", "040", "050", "060"];
 const firstClassSections = ["a_und_b", "b_und_c", "c_und_d", "d_und_e"];
-function pick<T>(random: Random, from: readonly T[]): T {
+
+export function pick<T>(random: Random, from: readonly T[]): T {
   const index = Math.min(from.length - 1, Math.floor(random() * from.length));
   const found = from[index];
   if (found === undefined) {

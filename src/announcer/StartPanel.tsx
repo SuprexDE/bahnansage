@@ -1,4 +1,4 @@
-import { canAnnounce, hasRecordings } from "./catalogue";
+import { canAnnounce, canBeRandom, hasRecordings } from "./catalogue";
 import { Icon } from "./glyphs";
 
 export interface StartActions {
@@ -33,20 +33,19 @@ export function StartPanel({ random, write, example, live }: StartActions) {
     <div className="ab-start">
       <h2>What should be announced?</h2>
       <div>
+        {canBeRandom && (
+          <button type="button" onClick={random}>
+            <Icon name="random" size={34} />
+            <b>Surprise me</b>
+            <span>A random announcement</span>
+          </button>
+        )}
         {canAnnounce && (
-          <>
-            {" "}
-            <button type="button" onClick={random}>
-              <Icon name="random" size={34} />
-              <b>Surprise me</b>
-              <span>A random announcement</span>
-            </button>
-            <button type="button" onClick={live}>
-              <Icon name="live" size={34} />
-              <b>Live trains</b>
-              <span>What is coming right now</span>
-            </button>
-          </>
+          <button type="button" onClick={live}>
+            <Icon name="live" size={34} />
+            <b>Live trains</b>
+            <span>What is coming right now</span>
+          </button>
         )}
         <button type="button" onClick={write}>
           <Icon name="write" size={34} />
@@ -62,6 +61,10 @@ export function StartPanel({ random, write, example, live }: StartActions) {
         )}
       </div>
       <p>Or drag in a block from the list.</p>
+      <p className="ab-independent">
+        Build your own German railway announcements (Bahnhofsansagen,
+        Zugansagen) from real recordings and export them as WAV.
+      </p>
       <p className="ab-independent">
         An independent hobby project, not affiliated with any railway company.
       </p>

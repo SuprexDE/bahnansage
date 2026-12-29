@@ -120,6 +120,8 @@ export function spokenLanguage(wanted: Language): Language {
 
 export const canAnnounce = sentenceLanguages.includes("dt");
 
+export const canBeRandom = canAnnounce || voices.length > 0;
+
 function canBeGermanInstead({ voice, group, language }: Clip): boolean {
   return voice === null && group === "stations" && language !== "dt";
 }

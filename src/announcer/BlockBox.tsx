@@ -43,6 +43,8 @@ interface BlockBoxProps {
   ref: Ref<HTMLElement>;
   text: string;
   language: Language;
+  voice: string | null;
+  onVoice: (voice: string | null) => void;
   sounds: PlayerState["sounds"];
   onPress: (event: PointerEvent<HTMLElement>, block: Block) => void;
   onHear: (event: MouseEvent, block: Block) => void;
@@ -119,6 +121,8 @@ export const BlockBox = memo(function BlockBox({
   ref,
   text,
   language,
+  voice,
+  onVoice,
   sounds,
   onPress,
   onHear,
@@ -128,7 +132,6 @@ export const BlockBox = memo(function BlockBox({
   const [chosenGroup, setGroup] = useState<Category>(
     firstVoice === null ? "phrases" : largestGroupOf(firstVoice),
   );
-  const [voice, setVoice] = useState(firstVoice);
   const groups = groupsOf(voice);
   const group =
     chosenGroup === "pause" ? chosenGroup : groupIn(groups, chosenGroup);
@@ -230,7 +233,7 @@ export const BlockBox = memo(function BlockBox({
             onChange={(event) => {
               const next =
                 event.target.value === "" ? null : event.target.value;
-              setVoice(next);
+              onVoice(next);
               setGroup(largestGroupOf(next));
               setExtra({ text, language, pages: 1 });
             }}
