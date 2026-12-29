@@ -41,10 +41,19 @@ function collectFiles(): Map<string, string> {
 
 let filesByName: Map<string, string> | null = null;
 
+function spellingsOf(name: string): string[] {
+  const full = name
+    .replace(/^Frankfurt(\(M\)| (?=Hbf))/, "Frankfurt (Main) ")
+    .replace(/Str\.$/, "Straße")
+    .replace(/ Gl\. ?[\d-]+$/, "");
+  const bare = full.replace(/\s*\([^)]*\)\s*$/, "");
+  const withoutKind = full.replace(/\s*\b(Hbf|Bf|st)$/, "");
+  return [name, full, `${full} Hbf`, bare, `${bare} Hbf`, withoutKind];
+}
+
 export function stationFileOf(name: string): string | null {
   filesByName ??= collectFiles();
-  const bare = name.replace(/\s*\([^)]*\)\s*$/, "");
-  for (const candidate of [name, `${name} Hbf`, bare, `${bare} Hbf`]) {
+  for (const candidate of spellingsOf(name)) {
     const file = filesByName.get(folded(candidate));
     if (file !== undefined) {
       return file;

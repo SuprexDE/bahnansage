@@ -53,7 +53,6 @@ export const longNames = "ziele/variante2";
 export const phraseFolder = "module_3_1";
 export const olderPhraseFolder = "module";
 export const trainFolder = "zuggattungen";
-export const lineFolder = "linien/linien_kombi";
 export const cityLineFolder = "linien/s_linien_nr";
 export const sectionFolder = "abschnitte";
 export const longDelayFolder = "zeiten/verspaetung_ab";

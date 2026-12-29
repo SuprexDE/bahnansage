@@ -3,7 +3,6 @@ import {
   cityLineFolder,
   delayFolder,
   folded,
-  lineFolder,
   longDelayFolder,
   reasonFolder,
   sectionFolder,
@@ -31,12 +30,8 @@ import { cityLineOf, delayOf, skippedStops, type Announced } from "./trains";
 import { spokenVias } from "./vias";
 
 const longestSpokenDelay = 210;
-const spokenLines: Partial<Record<string, string>> = {
-  RB: "regional_bahn_linie_",
-  RE: "regional_express_linie_",
-};
 
-function trainName({ name }: LiveTrain, language: Language): Block[] {
+function trainName({ name }: LiveTrain): Block[] {
   const [type = "", rest = ""] = name.split(" ", 2);
   const cityLine = cityLineOf(name);
   if (cityLine !== null) {
@@ -45,10 +40,6 @@ function trainName({ name }: LiveTrain, language: Language): Block[] {
   }
   const [, letters = "", digits = ""] = /^([A-Z]*)(\d+)$/i.exec(rest) ?? [];
   const number = digits === "" ? [] : clipsOfNumber("dt", digits, "hoch");
-  const line = spokenLines[letters];
-  if (line !== undefined && language === "dt") {
-    return [...german(lineFolder, line), ...number];
-  }
   const kind = letters === "" ? type : letters;
   const spoken = german(trainFolder, kind.toLowerCase(), "tief");
   return [
@@ -123,14 +114,10 @@ function onPlatform(word: string, platform: string | null): Block[] {
     : [...words(word), ...number, ...sections(platform ?? "")];
 }
 
-function information(
-  train: LiveTrain,
-  stationName: string,
-  language: Language,
-): Block[] {
+function information(train: LiveTrain, stationName: string): Block[] {
   return [
     ...words(phrase.information),
-    ...trainName(train, language),
+    ...trainName(train),
     ...journey(train, stationName, "hoch"),
   ];
 }
@@ -169,15 +156,11 @@ function skipped(train: LiveTrain, stationName: string): Block[] {
   );
 }
 
-function arriving(
-  train: LiveTrain,
-  stationName: string,
-  language: Language,
-): Block[] {
+function arriving(train: LiveTrain, stationName: string): Block[] {
   const platform = platformNumber(train.platform);
   if (platform.length === 0 || train.arrival === null) {
     return [
-      ...information(train, stationName, language),
+      ...information(train, stationName),
       ...onPlatform(phrase.ofPlatform, train.platform),
     ];
   }
@@ -185,7 +168,7 @@ function arriving(
     ...words(phrase.platform),
     ...platform,
     ...words(phrase.arriving),
-    ...trainName(train, language),
+    ...trainName(train),
     ...journey(train, stationName, "tief"),
     ...(train.departure === null ? words(phrase.doNotBoard) : []),
     ...words(phrase.careful),
@@ -201,12 +184,11 @@ function germanAnnouncement(
   train: LiveTrain,
   kind: Announced,
   stationName: string,
-  language: Language,
 ): Block[] {
   if (kind === "arriving") {
-    return arriving(train, stationName, language);
+    return arriving(train, stationName);
   }
-  const intro = information(train, stationName, language);
+  const intro = information(train, stationName);
   switch (kind) {
     case "cancelled":
       return [...intro, ...words(phrase.cancelled), ...apology(train)];
@@ -234,6 +216,6 @@ export function liveAnnouncement(
   stationName: string,
   language: Language,
 ): Block[] {
-  const spoken = germanAnnouncement(train, kind, stationName, language);
+  const spoken = germanAnnouncement(train, kind, stationName);
   return [...gong(language), ...translated(spoken, language)];
 }

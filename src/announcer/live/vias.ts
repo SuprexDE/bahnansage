@@ -1,4 +1,5 @@
-import type { LiveTrain } from "../../../shared/liveTrains";
+import type { LiveStop, LiveTrain } from "../../../shared/liveTrains";
+import { folded } from "../catalogue";
 import { comingStops } from "./trains";
 
 const longDistance = /^(ICE|IC|EC|ECE|FLX|NJ|EN|RJ|RJX|TGV|EST|THA|ES)( |$)/;
@@ -54,9 +55,22 @@ function cityOf(name: string): string {
   return name.split(/[\s(-]/, 1)[0] ?? name;
 }
 
+function withoutKind(name: string): string {
+  return folded(name.replace(/\([^)]*\)|\bHbf\b/g, " "));
+}
+
+function fullNameOf(via: string, stops: readonly LiveStop[]): string {
+  const named = stops.find(
+    ({ name }) => withoutKind(name) === withoutKind(via),
+  );
+  return named?.name ?? via;
+}
+
 export function spokenVias(train: LiveTrain, stationName: string): string[] {
   if (!longDistance.test(train.name)) {
-    return train.via.slice(0, 1);
+    return train.via
+      .slice(0, 1)
+      .map((via) => fullNameOf(via, comingStops(train, stationName)));
   }
   const passedCities = [cityOf(stationName), cityOf(train.destination)];
   const coming = comingStops(train, stationName)
