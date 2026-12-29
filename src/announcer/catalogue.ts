@@ -189,11 +189,21 @@ function speaks({ id }: Voice, language: Language): boolean {
   );
 }
 
+function countIn({ id }: Voice, language: Language): number {
+  const spoken = clipsByVoice.get(id) ?? [];
+  return spoken.filter((clip) => isFor(clip, language)).length;
+}
+
+function largestFirst(language: Language): readonly Voice[] {
+  return voices
+    .filter((voice) => speaks(voice, language))
+    .map((voice) => ({ voice, count: countIn(voice, language) }))
+    .sort((a, b) => b.count - a.count)
+    .map(({ voice }) => voice);
+}
+
 const voicesByLanguage = new Map(
-  languages.map((language) => [
-    language,
-    voices.filter((voice) => speaks(voice, language)),
-  ]),
+  languages.map((language) => [language, largestFirst(language)]),
 );
 
 export function voicesIn(language: Language): readonly Voice[] {

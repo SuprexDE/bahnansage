@@ -42,6 +42,7 @@ The program knows the texts of these sets. Put a set into `recordings` under exa
 | `Hochbahn`          | Hamburg U-Bahn                                        |
 | `S-Bahn Hamburg`    | S-Bahn Hamburg                                        |
 | `S-Bahn Rhein-Main` | Special announcements of the S-Bahn Rhein-Main        |
+| `U-Bahn München`    | U-Bahn München, cut into blocks                       |
 | `oebb`              | Trains in Austria, all files in one folder            |
 | `sound-effects`     | Background sounds, with the folder `Vol 4`            |
 
