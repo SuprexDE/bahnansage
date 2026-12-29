@@ -1,7 +1,9 @@
 import { memo } from "react";
 import { textOf } from "./layout";
-import type { Block } from "./model";
+import { paints } from "./looks";
+import { clipOf, type Block } from "./model";
 import type { Suggestion } from "./suggesting";
+import "./suggestions.css";
 
 interface SuggestionBarProps {
   isStart: boolean;
@@ -11,6 +13,10 @@ interface SuggestionBarProps {
 
 function wordsOf({ blocks }: Suggestion): string {
   return blocks.map(textOf).join(" ").replaceAll(" … ", " ");
+}
+
+function colourOf({ blocks }: Suggestion): string {
+  return paints[clipOf(blocks.at(-1))?.group ?? "word"][1];
 }
 
 export const SuggestionBar = memo(function SuggestionBar({
@@ -31,6 +37,7 @@ export const SuggestionBar = memo(function SuggestionBar({
             key={words}
             type="button"
             title={words}
+            style={{ borderLeftColor: colourOf(suggestion) }}
             onClick={() => {
               onAdd(suggestion.blocks);
             }}

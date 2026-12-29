@@ -1,19 +1,19 @@
 import { clipWith } from "./catalogue";
 import type { Block, Chain } from "./model";
 
-export const blockHeight = 66;
-const rowHeight = 78;
-export const headHeight = 32;
-const margin = 24;
+export const blockHeight = 52;
+const rowHeight = 64;
+export const headHeight = 28;
+const margin = 14;
 const edge = 6;
-const headWidth = 340;
-const largeFont = 34;
-const smallFont = 19;
-const longestLarge = 330;
-const widestSmall = 316;
-const leastWidth = 84;
-const leastWordWidth = 112;
-const sidePadding = 24;
+const headWidth = 440;
+const wrapIndent = 18;
+const longestLabel = 126;
+const widestLabel = 188;
+const leastClipWidth = 72;
+const leastWordWidth = 104;
+const pauseWidth = 76;
+const sidePadding = 34;
 
 export interface PlacedBlock {
   block: Block;
@@ -33,7 +33,8 @@ export interface PlacedChain {
 
 export interface BlockSize {
   width: number;
-  isLong: boolean;
+  labelWidth: number;
+  isSmall: boolean;
 }
 
 export function textOf(block: Block): string {
@@ -46,47 +47,41 @@ export function textOf(block: Block): string {
   return clipWith(block.key)?.text ?? block.key;
 }
 
-const largeWidths = new Map<string, number>();
-const usualLetterWidth = 0.46;
-let canvas: CanvasRenderingContext2D | null = null;
-
-function measured(text: string): number {
-  if (typeof document === "undefined") {
-    return text.length * largeFont * usualLetterWidth;
+function letterWidth(letter: string): number {
+  if (" .,:;!'|ijlI".includes(letter)) {
+    return 4;
   }
-  canvas ??= document.createElement("canvas").getContext("2d");
-  if (canvas === null) {
-    return text.length * largeFont * usualLetterWidth;
+  if ("frt()-".includes(letter)) {
+    return 5.2;
   }
-  canvas.font = `700 ${String(largeFont)}px "Archivo Narrow", "Arial Narrow", Arial, sans-serif`;
-  return canvas.measureText(text).width;
+  if ("mwMW".includes(letter)) {
+    return 11;
+  }
+  return letter !== letter.toLowerCase() ? 9 : 7.4;
 }
 
-function largeWidth(text: string): number {
-  const known = largeWidths.get(text);
-  if (known !== undefined) {
-    return known;
-  }
-  const width = Math.ceil(measured(text));
-  largeWidths.set(text, width);
-  return width;
+function textWidth(text: string): number {
+  return Math.ceil(
+    Array.from(text).reduce((width, letter) => width + letterWidth(letter), 0),
+  );
 }
 
-export function sizeOf(block: Block): BlockSize {
-  const large = largeWidth(textOf(block));
-  const least = block.kind === "word" ? leastWordWidth : leastWidth;
-  if (large <= longestLarge) {
-    return { width: Math.max(least, large + sidePadding + 2), isLong: false };
-  }
-  const twoLines = Math.ceil((large * smallFont) / largeFont / 2) + 36;
-  return {
-    width: Math.min(widestSmall, twoLines) + sidePadding,
-    isLong: true,
-  };
+export function sizeOf(block: Block, widest = Infinity): BlockSize {
+  const full = textWidth(textOf(block)) + 4;
+  const wanted =
+    full > longestLabel
+      ? Math.min(widestLabel, Math.max(longestLabel, Math.ceil(full / 2) + 22))
+      : full;
+  const least = block.kind === "word" ? leastWordWidth : leastClipWidth;
+  const fitting =
+    block.kind === "pause" ? pauseWidth : Math.max(least, wanted + sidePadding);
+  const width = Math.min(widest, fitting);
+  const labelWidth = width - sidePadding + 4;
+  return { width, labelWidth, isSmall: full > 2 * labelWidth - 14 };
 }
 
 export function widthOfRow(blocks: readonly Block[]): number {
-  return blocks.reduce((width, block) => width + sizeOf(block).width, 0);
+  return blocks.reduce((width, block) => width + sizeOf(block).width + 1, 0);
 }
 
 export function placedChain(chain: Chain, areaWidth: number): PlacedChain {
@@ -101,12 +96,12 @@ export function placedChain(chain: Chain, areaWidth: number): PlacedChain {
   let right = x + (isJoined ? least : 0);
   const blocks = chain.blocks.map((block) => {
     const { width } = sizeOf(block);
-    if (left > x && left + width > areaWidth) {
-      left = x;
+    if (left > x && left + width + 10 > areaWidth) {
+      left = x + wrapIndent;
       top += rowHeight;
     }
     const placed = { block, x: left, y: top, width };
-    left += width;
+    left += width + 1;
     right = Math.max(right, left + 10);
     return placed;
   });
@@ -224,7 +219,7 @@ export function helperWouldCover(
 ): boolean {
   return placed.some(({ blocks }) =>
     blocks.some(
-      ({ x, y }) => x < 360 && y + headHeight + blockHeight > areaHeight - 110,
+      ({ x, y }) => x < 320 && y + headHeight + blockHeight > areaHeight - 70,
     ),
   );
 }

@@ -1,5 +1,5 @@
 import { useMemo, type Ref } from "react";
-import { LanguageSwitch } from "./LanguageSwitch";
+import { LanguageSwitch } from "./BlockBox";
 import type { Language } from "./catalogue";
 import { counted, sentenceExamples } from "./looks";
 import type { Block } from "./model";

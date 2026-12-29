@@ -1,5 +1,6 @@
 .ab-live {
   flex: 1;
+  min-width: 0;
   min-height: 0;
   display: flex;
   flex-direction: column;
@@ -10,48 +11,53 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px 16px;
-  padding: 10px 24px;
+  gap: 8px;
+  padding: 6px 8px;
+  background: linear-gradient(#f8fbff, #dfe9f7);
+  border-bottom: 1px solid #9fb6d6;
 }
 
 .ab-live-bar > label {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
 }
 
-.ab-live-bar input[type="checkbox"] {
-  width: 19px;
-  height: 19px;
-  accent-color: var(--ink);
+.ab-live-bar .ab-button[aria-pressed="true"] {
+  border-color: #a87c1c;
+  background: linear-gradient(#ffe9a8, #ffd25a 48%, #ffba2a 50%, #ffd978);
 }
 
 .ab-live-station {
   position: relative;
   flex: 1;
-  min-width: 200px;
+  min-width: 180px;
   margin: 0;
 }
 
 .ab-live-station > input {
   width: 100%;
-  font-size: 19px;
-  font-weight: 700;
+  height: 26px;
+  padding: 0 9px;
+  border: 1px solid #7f9db9;
+  border-radius: 3px;
+  font-size: 13px;
 }
 
 .ab-window .ab-live-station > ul {
   position: absolute;
   z-index: 30;
-  top: calc(100% - 2px);
+  top: 100%;
   left: 0;
   right: 0;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
 }
 
 .ab-live-trains {
   flex: 1;
   min-height: 0;
-  margin: 0 24px;
   overflow: auto;
+  background: #fff;
 }
 
 .ab-live-trains table {
@@ -59,34 +65,23 @@
   border-collapse: collapse;
 }
 
-.ab-live-trains :is(th, td) {
-  padding: 6px 10px;
-  text-align: left;
-  vertical-align: top;
-  border-bottom: 2px solid var(--ink);
-  border-left: 2px solid var(--ink);
-}
-
-.ab-live-trains :is(th, td):is(:first-child, :last-child) {
-  border-left: 0;
-}
-
-.ab-live-trains :is(th, td):first-child {
-  padding-left: 0;
-}
-
 .ab-live-trains th {
   position: sticky;
   top: 0;
   z-index: 1;
-  font-weight: 500;
-  background: var(--paper);
+  padding: 4px 8px;
+  text-align: left;
+  font-weight: 400;
+  color: #3c5a80;
+  background: linear-gradient(#fff, #eef3fa);
+  border-bottom: 1px solid #c5d3e6;
 }
 
 .ab-live-trains td {
-  font-size: 25px;
-  font-weight: 700;
-  line-height: 1.15;
+  padding: 5px 8px;
+  vertical-align: top;
+  font-size: 13px;
+  border-bottom: 1px solid #e4ebf4;
 }
 
 .ab-live-trains td:nth-child(-n + 2),
@@ -94,13 +89,12 @@
   white-space: nowrap;
 }
 
-.ab-live-trains
-  :is(td b, tr[data-long-distance] td:nth-child(2), .ab-live-note) {
-  color: var(--red);
+.ab-live-trains td b {
+  color: #b83420;
 }
 
 .ab-live-trains tbody tr:hover {
-  background: var(--shade);
+  background: #eaf4fd;
 }
 
 .ab-live-trains tr[data-cancelled] td > span {
@@ -109,80 +103,44 @@
 
 .ab-live-trains small {
   display: block;
-  margin-top: 2px;
-  font-size: 16px;
-  font-weight: 500;
+  font-size: 11px;
+  color: #5a6b82;
 }
 
 .ab-live-trains small.ab-live-note {
-  font-weight: 700;
+  color: #b83420;
 }
 
 .ab-live-trains > p {
-  padding: 24px 0;
-  font-size: 25px;
-  font-weight: 700;
+  padding: 16px;
+  text-align: center;
 }
 
-.ab-window .ab-live-play {
+.ab-live-play {
   display: flex;
-  padding: 8px;
-  color: var(--paper);
-  background: var(--ink);
+  padding: 4px;
+  border: 1px solid #8fa9cb;
+  border-radius: 4px;
+  background: linear-gradient(#fff, #dce8f6);
 }
 
 .ab-live-play:hover {
-  background: var(--red);
+  border-color: #c29b29;
+  background: linear-gradient(#fffdf2, #ffe795);
 }
 
 .ab-window .ab-live-source {
   flex: none;
-  margin: 0 24px;
-  padding: 7px 0;
-  font-size: 16px;
-  border-top: 2px solid;
-}
-
-.ab-live-source a {
-  color: inherit;
+  padding: 3px 10px;
+  color: #5a6b82;
+  background: #eef3fa;
+  border-top: 1px solid #c5d3e6;
 }
 
 .ab-window .ab-live-waiting {
   flex: none;
-  margin: 0 24px;
-  padding: 8px 0;
-  font-weight: 700;
-  border-bottom: 2px solid;
-}
-
-@container ab (max-width: 860px) {
-  .ab-live-bar {
-    padding: 8px 12px;
-  }
-
-  .ab-window :is(.ab-live-trains, .ab-live-source, .ab-live-waiting) {
-    margin: 0 12px;
-  }
-
-  .ab-live-trains :is(th, td) {
-    padding: 5px;
-  }
-
-  .ab-live-trains :is(th, td):last-child {
-    padding-inline: 0;
-    text-align: right;
-  }
-
-  .ab-live-trains th {
-    font-size: 14px;
-  }
-
-  .ab-live-trains td {
-    font-size: 18px;
-    overflow-wrap: anywhere;
-  }
-
-  .ab-window .ab-live-play {
-    display: inline-flex;
-  }
+  padding: 6px 8px;
+  background: #eef4fc;
+  border-bottom: 1px solid #c5d5ea;
+  color: #14355f;
 }

@@ -8,7 +8,7 @@ import {
 } from "./layout";
 import type { Block, Chain } from "./model";
 
-const reach = 58;
+const reach = 46;
 const rowStretch = 1.3;
 const leftmost = 2;
 
@@ -92,7 +92,7 @@ export function snapTarget(
         block ??
         (last === undefined
           ? undefined
-          : { x: last.x + last.width, y: last.y });
+          : { x: last.x + last.width + 1, y: last.y });
       if (point === undefined) {
         continue;
       }

@@ -6,17 +6,9 @@ import {
   type CommandRuns,
 } from "./commands";
 import { placeNames, places, type SoundSettings } from "./acoustics/settings";
-import type { Language } from "./catalogue";
 import { Icon } from "./glyphs";
 
-const titles: Record<Language, string> = {
-  dt: "Abfahrt",
-  en: "Departure",
-  fr: "Départ",
-};
-
 interface CommandBarProps {
-  language: Language;
   runs: CommandRuns;
   sound: SoundSettings;
   onSound: (sound: SoundSettings) => void;
@@ -49,7 +41,6 @@ function soundMenu(
 }
 
 export function CommandBar({
-  language,
   runs,
   sound,
   onSound,
@@ -58,7 +49,7 @@ export function CommandBar({
 }: CommandBarProps) {
   return (
     <header className="ab-commands" role="toolbar" aria-label="Commands">
-      <h1>{titles[language]}</h1>
+      <h1>Station Announcer</h1>
       <div>
         <button
           type="button"
@@ -83,7 +74,7 @@ export function CommandBar({
       </div>
       {barCommands(runs).map((commands) => (
         <div key={commands.map(({ label }) => label).join()}>
-          {commands.map(({ label, run }) => (
+          {commands.map(({ icon, label, run }) => (
             <button
               key={label}
               type="button"
@@ -94,7 +85,8 @@ export function CommandBar({
                 run?.();
               }}
             >
-              {label}
+              <Icon name={icon} />
+              <span>{label}</span>
             </button>
           ))}
         </div>
@@ -112,14 +104,15 @@ export function CommandBar({
             );
           }}
         >
-          {placeNames[sound.place]}
+          <Icon name="place" />
+          <span>{placeNames[sound.place]}</span>
           <svg width="8" height="5" viewBox="0 0 8 5" aria-hidden="true">
             <path d="M0 0h8L4 5z" fill="currentColor" />
           </svg>
         </button>
       </div>
       <label className="ab-volume" title="Volume">
-        <Icon name="volume" />
+        Volume
         <input
           type="range"
           aria-label="Volume"

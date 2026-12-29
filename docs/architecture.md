@@ -8,13 +8,9 @@
 
 ## Design
 
-- **The yellow departure poster** is the model: black print on yellow, heavy black rules and long-distance trains in red. The colours are in `src/theme.css` and the same for light and dark systems, because the poster is yellow at night too. Menus and dialogs are white paper.
-- **Font:** Archivo Narrow. `src/main.tsx` waits up to 1.5 s for it, because `layout.ts` measures the words with it to place them.
-- **An announcement is one line of print.** Every word has a rule on its left and its kind above it. The spoken word is black with yellow print, words already spoken are underlined, and words without a recording are dashed.
-- **The timetable row** (`board/Timetable.tsx`) shows time, train, destination, stops, platform and remarks of the chosen announcement. Its headings and the title of the page follow the language of the announcement.
-- **The parts** are columns at the bottom, one per kind. Large German stations come first, because the catalogue starts with rare ones. While searching, one list takes the place of the columns.
-- **Flags** stand for German, English and French. Their names are in the tooltip and for screen readers.
-- **No logo or corporate design** of a railway company.
+- **The original look** of the program in the Vista desktop of c3search v3 is kept: glossy blocks, the split-flap board with its VU meter, coloured icons and the conductor's cap with tips. Several new designs were tried and dropped. The page shows the inside of the program without a window or desktop around it, and is the same for light and dark systems.
+- **Differences:** the name and a volume slider stand in the command bar, because there is no window title and no mixer.
+- **No logo or corporate design** of a railway company. The icon of the page is the conductor's cap.
 
 ## Recordings
 
@@ -38,7 +34,7 @@
 - **Next block in place:** the first suggestion also stands faintly behind the last block. A click or Tab on the last block takes it, Escape hides it, so that Tab moves the focus again.
 - **One input** searches the blocks while typing and builds the sentence on Enter. If the whole text matches no recording, the list shows matches for its last words.
 - **Moving:** dragging moves one block, with Shift also all blocks after it. The bar above an announcement moves all of it, and Shift+Del deletes the announcement whose bar or block was used last.
-- **Swapping:** the black triangle above a block lists other recordings of the same folder and language. For stations it starts with the stops of the routes, and typing searches all of them.
+- **Swapping:** the arrow at the bottom of a block lists other recordings of the same folder and language. For stations it starts with the stops of the routes, and typing searches all of them.
 - **Context menus** exist for blocks on both sides, the bar above an announcement and the empty area. Nothing is only in a context menu that touch users need for building.
 - **Background sounds** (`acoustics/scenes.ts`) are recordings of a station hall, an underground station and trains that arrive, depart or pass. The train follows 1.2 s after an announcement that says so. With "Play all" only the last announcement brings a train. Another announcement cancels a train that has not come yet, and Stop ends everything. Without the files the voice is heard as usual.
 - **Saving and export:** saved announcements, the volume and the chosen room are only in `localStorage`. The WAV export is mixed in the browser.

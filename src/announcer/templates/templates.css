@@ -1,30 +1,44 @@
-.ab-template-field,
+.ab-dialog .ab-template-field,
 .ab-template-station {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 }
 
 .ab-template-station {
-  gap: 5px;
+  gap: 4px;
 }
 
 .ab-template-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 8px;
 }
 
 .ab-template-row > label {
-  flex: 1 1 120px;
+  flex: 1 1 110px;
   min-width: 0;
 }
 
-.ab-template :is(select, input) {
+.ab-dialog .ab-template select,
+.ab-dialog .ab-template input {
   width: 100%;
   min-width: 0;
+  height: 25px;
+  font: inherit;
+}
+
+.ab-dialog .ab-template select {
+  padding: 0 4px;
+  border: 1px solid #7f9db9;
+  background: #fff;
+  color: inherit;
 }
 
 .ab-template-problem {
-  color: var(--red);
+  color: #a00;
+}
+
+.ab-template .ab-dialog-buttons {
+  flex-wrap: wrap;
 }

@@ -1,0 +1,71 @@
+.ab-window .ab-suggestion-space {
+  flex: none;
+  box-sizing: border-box;
+  height: 63px;
+  border-bottom: 1px solid #b4cbe0;
+  background: linear-gradient(#f9fcff, #e4eef8);
+}
+
+.ab-window .ab-suggestions {
+  display: grid;
+  gap: 4px;
+  padding: 5px 10px;
+}
+
+.ab-window .ab-suggestions > div {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.ab-window .ab-suggestions span {
+  flex: none;
+  width: 58px;
+  color: #46617c;
+  font-size: 11px;
+}
+
+.ab-window .ab-suggestions button {
+  flex: none;
+  max-width: 220px;
+  overflow: hidden;
+  padding: 3px 9px;
+  border: 1px solid #a9c0d6;
+  border-left-width: 4px;
+  border-radius: 3px;
+  background: linear-gradient(#ffffff, #e9f1f9);
+  color: #14355f;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.ab-window .ab-suggestions .ab-suggested-sentences button {
+  flex: 1 1 0;
+  min-width: 170px;
+  max-width: none;
+  text-align: left;
+}
+
+.ab-window .ab-suggestions button:hover {
+  border-color: #e0a83a;
+  background: linear-gradient(#fffdf3, #ffe9ae);
+}
+
+.ab-window .ab-suggestions button:focus-visible {
+  outline: 2px solid #2e73cf;
+  outline-offset: -2px;
+}
+
+@container ab (max-width: 640px) {
+  .ab-window .ab-suggestion-space {
+    height: 35px;
+  }
+
+  .ab-window .ab-suggestions .ab-suggested-sentences {
+    display: none;
+  }
+}

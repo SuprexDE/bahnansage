@@ -1,4 +1,5 @@
 import {
+  useCallback,
   useDeferredValue,
   useEffect,
   useMemo,
@@ -9,11 +10,12 @@ import {
 } from "react";
 import { saveFile } from "../ui/saveFile";
 import "./announcer.css";
+import { Gradients } from "./BlockShape";
 import { blockElement } from "./blockElement";
 import { BlockBox } from "./BlockBox";
 import { pickerPlace } from "./pickerPlace";
 import { SwapPicker, type SwapRequest } from "./SwapPicker";
-import { Timetable } from "./board/Timetable";
+import { SplitFlapBoard } from "./board/SplitFlapBoard";
 import { BuildingArea, type AreaActions } from "./BuildingArea";
 import { isKnownClip, type Language, type Tone } from "./catalogue";
 import {
@@ -70,6 +72,8 @@ import { DropZones } from "./zones";
 const exampleSentence =
   "Gleis 2 Einfahrt ICE 623 nach Dortmund Hbf über Köln Hbf Abfahrt 12:05";
 
+const foldedBelow = 860;
+
 const noBlocks: readonly Block[] = [];
 const nothingMarked: ReadonlySet<string> = new Set();
 
@@ -94,6 +98,7 @@ export function Announcer() {
   const [refusedAfter, setRefusedAfter] = useState<readonly Block[] | null>(
     null,
   );
+  const [isFolded, setFolded] = useState(() => window.innerWidth < foldedBelow);
   const [dialog, setDialog] = useState<"save" | "open" | "templates" | null>(
     null,
   );
@@ -388,7 +393,7 @@ export function Announcer() {
     setMessage(
       grey === 0
         ? `Made from ${counted(blocks.length, "block")}.`
-        : `${counted(grey, "word")} not recorded. Click a dashed word for something similar.`,
+        : `${counted(grey, "word")} not recorded. Click a grey block for something similar.`,
     );
   };
   const example = () => {
@@ -396,7 +401,7 @@ export function Announcer() {
     setLanguage("dt");
     addChain(blocks, "dt");
     play(blocks);
-    setMessage("The arrow above a block swaps it for another one.");
+    setMessage("The arrow at the bottom of a block swaps it for another one.");
   };
   const exportWav = async (chain: Chain) => {
     setMessage("Creating the WAV file…");
@@ -749,7 +754,7 @@ export function Announcer() {
       if (event.detail < 2) {
         play([block]);
         setMessage(
-          "Drag it into the announcement, or double-click to add it at the end.",
+          "Drag it to the right, or double-click to add it at the end.",
         );
       }
     },
@@ -761,6 +766,9 @@ export function Announcer() {
       addSuggestion(blocks);
     },
   });
+  const fold = useCallback(() => {
+    setFolded((folded) => !folded);
+  }, []);
 
   const isEmpty = chains.length === 0;
   const commands: CommandRuns = {
@@ -807,6 +815,7 @@ export function Announcer() {
 
   return (
     <div className="ab-window" ref={root}>
+      <Gradients />
       <div className="ab-content" inert={dialog !== null}>
         <CommandBar
           runs={
@@ -818,9 +827,6 @@ export function Announcer() {
           onSound={changeSound}
           volume={volume}
           onVolume={changeVolume}
-          language={
-            isLive || boardChain === null ? language : boardChain.language
-          }
         />
         {isLive ? (
           <LiveView
@@ -829,6 +835,8 @@ export function Announcer() {
             language={language}
             onLanguage={setLanguage}
             onEdit={editLive}
+            isFolded={isFolded}
+            onFold={fold}
           />
         ) : (
           <SentenceLine
@@ -841,11 +849,25 @@ export function Announcer() {
           />
         )}
         <div className="ab-main" hidden={isLive}>
+          <BlockBox
+            ref={zones.attach("box")}
+            text={searchedText}
+            language={language}
+            sounds={state.sounds}
+            onPress={box.press}
+            onHear={box.hear}
+            onAdd={box.add}
+            onMenu={box.menu}
+          />
           <div className="ab-right">
-            <Timetable
+            <SplitFlapBoard
               blocks={boardChain?.blocks ?? noBlocks}
               language={boardChain?.language ?? "dt"}
               playing={state.playing}
+              isOnAir={state.isPlaying}
+              level={player.level}
+              isFolded={isFolded}
+              onFold={fold}
             />
             <SoundProblem player={player} state={state} />
             <div className="ab-suggestion-space">
@@ -871,16 +893,6 @@ export function Announcer() {
               actions={actions}
             />
           </div>
-          <BlockBox
-            ref={zones.attach("box")}
-            text={searchedText}
-            language={language}
-            sounds={state.sounds}
-            onPress={box.press}
-            onHear={box.hear}
-            onAdd={box.add}
-            onMenu={box.menu}
-          />
         </div>
         <div className="ab-status" hidden={isLive}>
           <span>{`${counted(blockCount, "block")}, ${counted(joined.length, "announcement")}`}</span>

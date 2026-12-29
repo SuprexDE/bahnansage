@@ -45,10 +45,8 @@ export function TrainRow({
     train.departure === null
       ? `Ends here, from ${train.stops[0]?.name ?? "elsewhere"}`
       : train.destination;
-  const isLongDistance = /^(ICE|IC|EC|TGV|RJ|RJX|NJ|ECE)\b/.test(train.name);
   return (
     <tr
-      data-long-distance={isLongDistance ? true : undefined}
       data-cancelled={train.is_cancelled ? true : undefined}
       onContextMenu={(event) => {
         onMenu(event, train);

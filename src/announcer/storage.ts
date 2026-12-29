@@ -217,12 +217,12 @@ export function keepArea(chains: readonly Chain[]): void {
   stored(areaKey, chains);
 }
 
-export function isHelperOpen(): boolean {
-  return browserStorage.getItem(helperKey) !== "hidden";
+export function isHelperDismissed(): boolean {
+  return browserStorage.getItem(helperKey) === "hidden";
 }
 
-export function keepHelperOpen(isOpen: boolean): void {
-  browserStorage.setItem(helperKey, isOpen ? "shown" : "hidden");
+export function dismissHelper(): void {
+  browserStorage.setItem(helperKey, "hidden");
 }
 
 export function loadStation(): string | null {

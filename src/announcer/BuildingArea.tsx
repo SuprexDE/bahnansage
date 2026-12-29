@@ -1,10 +1,12 @@
 import { memo, type MouseEvent, type PointerEvent } from "react";
 import { createPortal } from "react-dom";
+import { Flag } from "./BlockShape";
 import { BlockView } from "./BlockView";
+import { outline } from "./shape";
 import { speakersOf } from "./speakers";
 import { soundOf } from "./sounds";
 import { languages, type Language, type Tone } from "./catalogue";
-import { Icon } from "./glyphs";
+import { Bin, Icon } from "./glyphs";
 import { Helper } from "./Helper";
 import { StartPanel, type StartActions } from "./StartPanel";
 import {
@@ -15,8 +17,7 @@ import {
   type PlacedBlock,
   type PlacedChain,
 } from "./layout";
-import { Flag } from "./Flag";
-import { languageNames } from "./looks";
+import { languageCodes, languageNames } from "./looks";
 import type { Block, Chain, ClipBlock } from "./model";
 import type { PlayerState } from "./player";
 import type { Drag } from "./useBlockDrag";
@@ -55,6 +56,10 @@ interface BuildingAreaProps {
   ghosts: readonly PlacedBlock[];
   start: StartActions;
   actions: AreaActions;
+}
+
+function opensAfter(block: Block | undefined): boolean {
+  return block?.kind !== "clip" || block.tone === "hoch";
 }
 
 function ChainHead({
@@ -96,7 +101,8 @@ function ChainHead({
         <Icon name="play" size={15} />
         Play
       </button>
-      <Flag language={chain.language} width={21} />
+      <Flag language={chain.language} />
+      <b>{name}</b>
       <span>{`${String(chain.blocks.length)} blocks`}</span>
       {speakers > 1 && (
         <span title="Right-click to separate the speakers">
@@ -115,7 +121,8 @@ function ChainHead({
               actions.translate(chain, language);
             }}
           >
-            <Flag language={language} width={21} />
+            <span className="ab-long">Translate to </span>
+            {languageCodes[language]}
           </button>
         ))}
       <button
@@ -127,7 +134,7 @@ function ChainHead({
           actions.removeChain(chain);
         }}
       >
-        Delete
+        ×
       </button>
     </div>
   );
@@ -167,10 +174,11 @@ function Floating({ drag, player, zones }: FloatingProps) {
       style={{ left: drag.left, top: drag.top }}
       aria-hidden="true"
     >
-      {blocks.map(({ block, x, y }) => (
+      {blocks.map(({ block, x, y }, index) => (
         <BlockView
           key={block.id}
           block={block}
+          hasNotch={opensAfter(drag.carried[index - 1])}
           left={x - first.x}
           top={y - first.y}
           sound={soundOf(block, player.sounds)}
@@ -200,7 +208,7 @@ function GhostBlocks({
         <BlockView key={block.id} block={block} left={x} top={y} />
       ))}
       {ghosts.slice(-1).map(({ x, y, width }) => (
-        <kbd key="hint" style={{ left: x + width - 34, top: y - 8 }}>
+        <kbd key="hint" style={{ left: x + width - 34, top: y - 9 }}>
           Tab
         </kbd>
       ))}
@@ -262,10 +270,11 @@ export const BuildingArea = memo(function BuildingArea({
                   actions={actions}
                 />
               )}
-              {chain.blocks.map(({ block, x, y }) => (
+              {chain.blocks.map(({ block, x, y }, index) => (
                 <BlockView
                   key={block.id}
                   block={block}
+                  hasNotch={opensAfter(chain.chain.blocks[index - 1])}
                   left={x}
                   top={y}
                   sound={soundOf(block, player.sounds)}
@@ -290,27 +299,26 @@ export const BuildingArea = memo(function BuildingArea({
             <GhostBlocks ghosts={ghosts} onAccept={actions.acceptGhost} />
           )}
           {target?.type === "snap" && ghost !== undefined && (
-            <div
+            <svg
               className="ab-ghost"
-              style={{
-                left: target.x,
-                top: target.y,
-                width: sizeOf(ghost).width,
-                height: blockHeight,
-              }}
-            />
+              style={{ left: target.x, top: target.y }}
+              width={sizeOf(ghost).width + 12}
+              height={blockHeight}
+              aria-hidden="true"
+            >
+              <path d={outline(sizeOf(ghost).width, true, opensAfter(ghost))} />
+            </svg>
           )}
         </div>
       </div>
       <Helper chains={chains} isHidden={isHelperHidden} />
-      {drag !== null && (
-        <div
-          className={target?.type === "bin" ? "ab-bin ab-hot" : "ab-bin"}
-          ref={zones.attach("bin")}
-        >
-          Drop here to delete
-        </div>
-      )}
+      <div
+        className={target?.type === "bin" ? "ab-bin ab-hot" : "ab-bin"}
+        ref={zones.attach("bin")}
+      >
+        <Bin />
+        <span>Delete</span>
+      </div>
       {drag !== null && <Floating drag={drag} player={player} zones={zones} />}
     </div>
   );

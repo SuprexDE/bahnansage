@@ -234,6 +234,11 @@ export function groupsOf(voice: string | null): readonly Group[] {
     : groups.filter((group) => countsByVoice.get(voice)?.has(group));
 }
 
+export function largestGroupOf(voice: string | null): Group {
+  const counts = voice === null ? [] : [...(countsByVoice.get(voice) ?? [])];
+  return counts.sort(([, a], [, b]) => b - a)[0]?.[0] ?? "phrases";
+}
+
 const byKey = new Map(clips.map((clip) => [clip.key, clip]));
 
 export function clipWith(key: string): Clip | null {

@@ -1,38 +1,78 @@
-import { memo, useCallback, useMemo, useState, type Ref } from "react";
-import { BlockColumn, type StockActions } from "./BlockColumn";
+import {
+  memo,
+  useMemo,
+  useState,
+  type MouseEvent,
+  type PointerEvent,
+  type Ref,
+} from "react";
+import { Flag } from "./BlockShape";
+import { BlockView } from "./BlockView";
+import { soundOf } from "./sounds";
 import {
   findClips,
   folded,
   groupsOf,
+  largestGroupOf,
+  languages,
   voices,
-  type Clip,
   type Group,
   type Language,
 } from "./catalogue";
-import { groupNames, languageNames } from "./looks";
-import { isKnownStop } from "./routes";
-import { pauseBlock, pauseLengths, type Block } from "./model";
+import { counted, groupNames, languageNames, paints } from "./looks";
+import { blockOf, pauseBlock, pauseLengths, type Block } from "./model";
+import type { PlayerState } from "./player";
 
+const shownAtOnce = 60;
+const widestStockBlock = 210;
 const shortestPauseSearch = 3;
 const pauses: readonly Block[] = pauseLengths.map(pauseBlock);
-const noPauses: readonly Block[] = [];
-const noClips: readonly Clip[] = [];
 
-interface BlockBoxProps extends StockActions {
+type Category = Group | "pause";
+
+interface BlockBoxProps {
   ref: Ref<HTMLElement>;
   text: string;
   language: Language;
+  sounds: PlayerState["sounds"];
+  onPress: (event: PointerEvent<HTMLElement>, block: Block) => void;
+  onHear: (event: MouseEvent, block: Block) => void;
+  onAdd: (block: Block) => void;
+  onMenu: (event: MouseEvent, block: Block) => void;
 }
 
-function isKnownStation({ group, voice, file }: Clip): boolean {
-  return group === "stations" && voice === null && isKnownStop(file);
+interface LanguageSwitchProps {
+  label: string;
+  value: Language;
+  onChange: (language: Language) => void;
 }
 
-function knownStopsFirst(clips: readonly Clip[]): readonly Clip[] {
-  const known = clips.filter(isKnownStation);
-  return known.length === 0
-    ? clips
-    : [...known, ...clips.filter((clip) => !isKnownStation(clip))];
+export function LanguageSwitch({
+  label,
+  value,
+  onChange,
+}: LanguageSwitchProps) {
+  return (
+    <div className="ab-segments" role="group" aria-label={label}>
+      {languages.map((language) => (
+        <button
+          key={language}
+          type="button"
+          aria-pressed={language === value}
+          onClick={() => {
+            onChange(language);
+          }}
+        >
+          <Flag language={language} />
+          {languageNames[language]}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function groupIn(groups: readonly Group[], wanted: Group): Group {
+  return groups.includes(wanted) ? wanted : (groups[0] ?? wanted);
 }
 
 function asksForPauses(text: string): boolean {
@@ -65,38 +105,98 @@ export const BlockBox = memo(function BlockBox({
   ref,
   text,
   language,
-  ...actions
+  sounds,
+  onPress,
+  onHear,
+  onAdd,
+  onMenu,
 }: BlockBoxProps) {
+  const [chosenGroup, setGroup] = useState<Category>("phrases");
   const [voice, setVoice] = useState<string | null>(null);
-  const isSearching = text.trim() !== "";
-  const result = useMemo(
-    () => (isSearching ? searched(text, voice, language) : null),
-    [isSearching, text, voice, language],
-  );
-  const columns = useMemo(
+  const groups = groupsOf(voice);
+  const group =
+    chosenGroup === "pause" ? chosenGroup : groupIn(groups, chosenGroup);
+  const [browsedPast, setBrowsedPast] = useState("");
+  if (browsedPast !== "" && browsedPast !== text) {
+    setBrowsedPast("");
+  }
+  const [extra, setExtra] = useState({ text, language, pages: 1 });
+  const isSame = extra.text === text && extra.language === language;
+  const shown = shownAtOnce * (isSame ? extra.pages : 1);
+  const isSearching = text.trim() !== "" && text !== browsedPast;
+  const { wanted, found } = useMemo(
     () =>
-      groupsOf(voice).map((group: Group) => ({
-        group,
-        clips: knownStopsFirst(findClips({ text: "", voice, language, group })),
-      })),
-    [voice, language],
+      isSearching
+        ? searched(text, voice, language)
+        : {
+            wanted: "",
+            found:
+              chosenGroup === "pause"
+                ? []
+                : findClips({
+                    text: "",
+                    voice,
+                    language,
+                    group: groupIn(groupsOf(voice), chosenGroup),
+                  }),
+          },
+    [isSearching, text, voice, language, chosenGroup],
   );
-  const jumpTo = useCallback((id: string) => {
-    document
-      .getElementById(id)
-      ?.scrollIntoView({ block: "nearest", inline: "start" });
-  }, []);
-  const place = `${voice ?? "station"} ${language}`;
+  const isListingPauses = isSearching ? asksForPauses(text) : group === "pause";
+  const stock = useMemo(
+    () => [
+      ...(isListingPauses ? pauses : []),
+      ...found.slice(0, shown).map((clip) => blockOf(clip)),
+    ],
+    [isListingPauses, found, shown],
+  );
+  const total = found.length + (isListingPauses ? pauses.length : 0);
+  const count = isSearching
+    ? `${counted(total, "block")} for "${wanted}"`
+    : `${String(total)} blocks`;
+  const choose = (next: Category) => {
+    setGroup(next);
+    setBrowsedPast(text);
+    setExtra({ text, language, pages: 1 });
+  };
+  const categoryButton = (name: Category, label: string) => {
+    const isChosen = !isSearching && name === group;
+    const [light, middle, dark] = paints[name];
+    return (
+      <button
+        key={name}
+        type="button"
+        aria-pressed={isChosen}
+        style={
+          isChosen
+            ? {
+                background: `linear-gradient(${light},${middle} 48%,${dark} 50%,${middle})`,
+              }
+            : undefined
+        }
+        onClick={() => {
+          choose(name);
+        }}
+      >
+        <i style={{ backgroundColor: middle }} />
+        {label}
+      </button>
+    );
+  };
 
   return (
     <aside className="ab-box" ref={ref} aria-label="Blocks">
       <div className="ab-box-top">
         <label className="ab-voice">
-          Voice
+          <span>Voice</span>
           <select
             value={voice ?? ""}
-            onChange={({ target }) => {
-              setVoice(target.value === "" ? null : target.value);
+            onChange={(event) => {
+              const next =
+                event.target.value === "" ? null : event.target.value;
+              setVoice(next);
+              setGroup(largestGroupOf(next));
+              setExtra({ text, language, pages: 1 });
             }}
           >
             <option value="">Station announcements</option>
@@ -107,65 +207,51 @@ export const BlockBox = memo(function BlockBox({
             ))}
           </select>
         </label>
-        {result === null && (
-          <nav className="ab-jumps" aria-label="Kinds of blocks">
-            {columns.map(({ group }) => (
-              <button
-                key={group}
-                type="button"
-                onClick={() => {
-                  jumpTo(`ab-column-${group}`);
-                }}
-              >
-                {groupNames[group]}
-              </button>
-            ))}
+        <div className="ab-categories" role="group" aria-label="Categories">
+          {groups.map((name) => categoryButton(name, groupNames[name]))}
+          {categoryButton("pause", "Pauses")}
+        </div>
+      </div>
+      <p className="ab-count">{count}</p>
+      <ul className="ab-stock">
+        {stock.map((block) => (
+          <li key={block.kind === "clip" ? block.key : block.id}>
+            <BlockView
+              block={block}
+              widest={widestStockBlock}
+              sound={soundOf(block, sounds)}
+              onPress={onPress}
+              onActivate={onHear}
+              onAdd={onAdd}
+              onMenu={onMenu}
+            />
+          </li>
+        ))}
+        {total === 0 && (
+          <li className="ab-none">
+            {isSearching
+              ? "No recording contains this. Try a shorter word or another voice."
+              : `This voice says nothing here in ${languageNames[language]}.`}
+          </li>
+        )}
+        {found.length > shown && (
+          <li>
             <button
               type="button"
+              className="ab-button"
               onClick={() => {
-                jumpTo("ab-column-pause");
+                setExtra({
+                  text,
+                  language,
+                  pages: shown / shownAtOnce + 1,
+                });
               }}
             >
-              Pauses
+              Show more
             </button>
-          </nav>
+          </li>
         )}
-      </div>
-      <div className="ab-columns">
-        {result === null ? (
-          <>
-            {columns.map(({ group, clips }) => (
-              <BlockColumn
-                key={`${group} ${place}`}
-                {...actions}
-                id={`ab-column-${group}`}
-                title={groupNames[group]}
-                clips={clips}
-                emptyText={`Nothing in ${languageNames[language]}`}
-              />
-            ))}
-            <BlockColumn
-              {...actions}
-              id="ab-column-pause"
-              title="Pauses"
-              before={pauses}
-              clips={noClips}
-              emptyText=""
-            />
-          </>
-        ) : (
-          <BlockColumn
-            key={`${result.wanted} ${place}`}
-            {...actions}
-            id="ab-column-found"
-            isWide
-            title={`Found for "${result.wanted}"`}
-            before={asksForPauses(text) ? pauses : noPauses}
-            clips={result.found}
-            emptyText="No recording contains this. Try a shorter word or another voice."
-          />
-        )}
-      </div>
+      </ul>
     </aside>
   );
 });
