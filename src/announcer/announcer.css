@@ -956,6 +956,14 @@
   border: 0;
 }
 
+.ab-status > a {
+  flex: none;
+  padding: 0 9px;
+  line-height: 22px;
+  color: inherit;
+  border-left: 1px solid #b6c5da;
+}
+
 .ab-status progress {
   width: 90px;
   height: 10px;
