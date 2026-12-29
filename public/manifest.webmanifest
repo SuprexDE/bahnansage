@@ -1,0 +1,13 @@
+{
+  "name": "Station Announcer",
+  "short_name": "Announcer",
+  "description": "Build your own railway announcements from real recordings.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#eef3fa",
+  "theme_color": "#124f70",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

@@ -13,6 +13,12 @@
 - **Simplified against the original:** Play and Stop share one button, and there is no "Play all". It stays on Stop while the station is still heard after the speech, and Space does the same. The Play button above an announcement always starts it again. Flags translate an announcement. A block only shows its language if nothing around it does. "Tidy up" is only in the context menu of the empty area. The suggestions stand below the building area, so the blocks stay in place when the row comes and goes, and are hidden while they only repeat the pale block.
 - **No logo or corporate design** of a railway company. The icon of the page is the conductor's cap.
 
+## Search engines and link previews
+
+- **`SITE_URL`** is the public address and is built into the website (`scripts/searchEngines.ts`): canonical address, preview image for shared links, structured data and `sitemap.xml`, which all need a full address. Without it the page says `noindex`, so a test copy does not end up in a search engine.
+- **Text without JavaScript:** `index.html` holds a short description of the program. React replaces it at the start.
+- **`robots.txt`** keeps crawlers away from the recordings and from the live trains, whose source allows few requests.
+
 ## Recordings
 
 - **Address:** `/recordings`, or `VITE_RECORDINGS_URL` when building. Another host has to allow it with CORS, and its address has to be added to `connect-src` in `deploy/nginx.conf`.

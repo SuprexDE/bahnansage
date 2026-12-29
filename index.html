@@ -2,17 +2,53 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
     <meta name="color-scheme" content="light" />
+    <meta name="theme-color" content="#124f70" />
+    <title>Station Announcer: build German railway announcements</title>
     <meta
       name="description"
-      content="Build your own railway announcements from real recordings."
+      content="Build your own German railway announcements (Bahnhofsansagen) from real recordings, see the next trains of a station live and export your announcement as WAV."
     />
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
-    <title>Station Announcer</title>
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Station Announcer" />
+    <meta property="og:title" content="Station Announcer" />
+    <meta
+      property="og:description"
+      content="Build your own German railway announcements from real recordings, block by block."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <main>
+        <h1>Station Announcer</h1>
+        <p>
+          Build your own German railway announcements (Bahnhofsansagen) from
+          real recordings. Every recording is a block, and blocks click together
+          into sentences in German, English and French.
+        </p>
+        <ul>
+          <li>Write a sentence and turn it into blocks, or use a template</li>
+          <li>Take a random announcement on a real route</li>
+          <li>
+            See the next trains of a German station and hear them announced
+          </li>
+          <li>Show a split-flap departure board on the whole screen</li>
+          <li>Export an announcement as WAV</li>
+        </ul>
+        <p>
+          An independent hobby project, not affiliated with any railway company.
+        </p>
+        <noscript>This website needs JavaScript.</noscript>
+      </main>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

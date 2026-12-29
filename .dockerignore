@@ -6,6 +6,7 @@
 !src
 !shared
 !server
+!scripts
 !public
 !deploy/nginx.conf
 **/.DS_Store

@@ -37,7 +37,7 @@ cp .env.example .env
 docker compose up -d --build
 ```
 
-Set `RECORDINGS_DIR` in `.env` first. The folder and its files have to be readable for everybody, because nginx runs without root. The website then listens on `127.0.0.1:8090`. Put your own reverse proxy with HTTPS in front of it. It must set `X-Forwarded-For` itself, because visitors are told apart by it.
+Set `RECORDINGS_DIR` and `SITE_URL`, the public address, in `.env` first. Without `SITE_URL` search engines are asked not to list the website. After changing it, build again. The folder and its files have to be readable for everybody, because nginx runs without root. The website then listens on `127.0.0.1:8090`. Put your own reverse proxy with HTTPS in front of it. It must set `X-Forwarded-For` itself, because visitors are told apart by it.
 
 ## Develop
 
