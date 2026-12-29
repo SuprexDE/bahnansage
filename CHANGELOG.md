@@ -1,5 +1,9 @@
 # Changes
 
+## 1.0.1
+
+- The code is available under the MIT license
+
 ## 1.0.0
 
 The first release.

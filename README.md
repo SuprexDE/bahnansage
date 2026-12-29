@@ -52,3 +52,7 @@ Load the page again after about 15 seconds. Nothing has to be built or started a
 ## Good to know
 
 An independent hobby project, not affiliated with Deutsche Bahn or any other railway company. The announcements are not passenger information. Recordings and trademarks belong to their owners. The live data comes from [DBF](https://dbf.finalrewind.org).
+
+## License
+
+The code is available under the [MIT license](LICENSE). This does not cover recordings, which are not part of this repository.
