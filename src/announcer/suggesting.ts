@@ -1,4 +1,5 @@
 import {
+  canAnnounce,
   delayFolder,
   hourFolder,
   longNames,
@@ -6,6 +7,7 @@ import {
   noticeFolder,
   phraseFolder,
   reasonFolder,
+  sentenceLanguages,
   shortNames,
   trainFolder,
   type Clip,
@@ -351,6 +353,9 @@ export function suggestionsAfter(
   blocks: readonly Block[],
   language: Language,
 ): Suggestion[] {
+  if (!canAnnounce || !sentenceLanguages.includes(language)) {
+    return [];
+  }
   const spoken = blocks.filter((block) => block.kind !== "pause");
   const sentence = language === "dt" ? spoken : translated(spoken, "dt");
   const random = randomFrom(identityOf(spoken));

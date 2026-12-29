@@ -17,7 +17,12 @@ services:
     ports:
       - "${LISTEN:-127.0.0.1:8090}:8080"
     volumes:
-      - ${RECORDINGS_DIR:-./recordings}:/srv/recordings:ro
+      - type: bind
+        source: ${RECORDINGS_DIR:-./recordings}
+        target: /srv/recordings
+        read_only: true
+        bind:
+          create_host_path: true
     depends_on: [live-trains]
 
   live-trains:
@@ -31,5 +36,12 @@ services:
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     read_only: true
+    volumes:
+      - type: bind
+        source: ${RECORDINGS_DIR:-./recordings}
+        target: /srv/recordings
+        read_only: true
+        bind:
+          create_host_path: true
     environment:
       LIVE_TRAINS_SOURCE: ${LIVE_TRAINS_SOURCE:-https://dbf.finalrewind.org}

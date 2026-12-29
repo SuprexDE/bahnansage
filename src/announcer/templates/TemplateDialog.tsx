@@ -12,9 +12,9 @@ import {
   noticeOptions,
   reasonOptions,
   sectionOptions,
-  templateIds,
   templates,
   trainOptions,
+  usableTemplates,
   type Field,
   type Option,
   type TemplateId,
@@ -223,7 +223,9 @@ export function TemplateDialog({
   onHear,
   onClose,
 }: TemplateDialogProps) {
-  const [template, setTemplate] = useState<TemplateId>("arriving");
+  const [template, setTemplate] = useState<TemplateId>(
+    usableTemplates[0] ?? "arriving",
+  );
   const [values, setValues] = useState(defaultValues);
   const built = useMemo(
     () => buildTemplate(template, values, language),
@@ -250,11 +252,11 @@ export function TemplateDialog({
           <select
             value={template}
             onChange={({ target }) => {
-              const chosen = templateIds.find((id) => id === target.value);
+              const chosen = usableTemplates.find((id) => id === target.value);
               setTemplate(chosen ?? template);
             }}
           >
-            {templateIds.map((id) => (
+            {usableTemplates.map((id) => (
               <option key={id} value={id}>
                 {templates[id].name}
               </option>

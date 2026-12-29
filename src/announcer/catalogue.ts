@@ -1,219 +1,74 @@
-import catalogue from "./catalogue.json";
-import furtherVoices from "./voices.json";
+import type { OwnVoice } from "../../shared/recordings";
+import { askForRecordings } from "./askForRecordings";
+import {
+  clipKey,
+  frenchGong,
+  groups,
+  isGroup,
+  knownClips,
+  knownVoices,
+  languages,
+  phraseFolder,
+  shortNames,
+  type Clip,
+  type Group,
+  type Language,
+  type Voice,
+} from "./knownClips";
 
-export const languages = ["dt", "en", "fr"] as const;
-export type Language = (typeof languages)[number];
-export type Tone = "hoch" | "tief";
+export * from "./knownClips";
 
-export const groups = [
-  "phrases",
-  "stations",
-  "trains",
-  "numbers",
-  "times",
-  "delays",
-  "reasons",
-  "notices",
-  "gongs",
-] as const;
-export type Group = (typeof groups)[number];
+const longestBadge = 6;
 
-export interface RecordingSet {
-  folder: string;
-}
+const found = await askForRecordings();
+const foundSets = new Map(
+  found?.sets.map(({ voice, areThere, except }) => [
+    voice,
+    { areThere, except: new Set(except) },
+  ]),
+);
 
-export interface Voice extends RecordingSet {
-  id: string;
-  name: string;
-  badge: string;
-}
-
-export interface Clip {
-  key: string;
-  voice: Voice | null;
-  group: Group;
-  language: Language | null;
-  folder: string;
-  file: string;
-  text: string;
-  official: string;
-  code: string;
-  hasTones: boolean;
-}
-
-interface ClipSet {
-  group: string;
-  folder: string;
-  hasTones: boolean;
-  clips: Record<Language, string[][]>;
-}
-
-export const shortNames = "ziele/variante1";
-export const longNames = "ziele/variante2";
-export const phraseFolder = "module_3_1";
-export const olderPhraseFolder = "module";
-export const trainFolder = "zuggattungen";
-export const lineFolder = "linien/linien_kombi";
-export const cityLineFolder = "linien/s_linien_nr";
-export const sectionFolder = "abschnitte";
-export const longDelayFolder = "zeiten/verspaetung_ab";
-export const delayFolder = "zeiten/verspaetung_heute";
-export const reasonFolder = "gruende/grund_dafuer";
-export const noticeFolder = "nza";
-export const hourFolder = "zeiten/stunden";
-export const minuteFolder = "zeiten/minuten";
-export const frenchGong = "gong/french";
-export const germanGong = "gong//513/513_1";
-
-function clipKey(language: Language | null, folder: string, file: string) {
-  return `${language ?? "gong"}/${folder}/${file}`;
-}
-
-function isGroup(name: string): name is Group {
-  return groups.some((group) => group === name);
-}
-
-function clipsOfSet({ group, folder, hasTones, clips }: ClipSet): Clip[] {
-  if (!isGroup(group)) {
-    return [];
-  }
-  return languages.flatMap((language) =>
-    clips[language].map(([file = "", text = ""]) => ({
-      key: clipKey(language, folder, file),
-      voice: null,
-      group,
-      language,
-      folder,
-      file,
-      text,
-      official: "",
-      code: "",
-      hasTones,
-    })),
+function isRecorded({ key, voice }: Clip): boolean {
+  const set = foundSets.get(voice?.id ?? null);
+  return (
+    set === undefined ||
+    key === frenchGong ||
+    set.areThere !== set.except.has(key)
   );
 }
 
-function clipsOfStation(row: string[]): Clip[] {
-  const [file = "", code = "", official = "", ...names] = row;
-  const [germanShort = "", englishShort = "", frenchShort = ""] = names;
-  const [, , , germanLong = "", englishLong = "", frenchLong = ""] = names;
-  const german = germanShort === "" ? official : germanShort;
-  const texts: Record<Language, [string, string]> = {
-    dt: [german, germanLong],
-    en: [englishShort === "" ? german : englishShort, englishLong],
-    fr: [frenchShort === "" ? german : frenchShort, frenchLong],
+function clipsOfOwnVoice({ name, folder, clips: own }: OwnVoice): Clip[] {
+  const voice: Voice = {
+    id: folder,
+    name,
+    badge: name.slice(0, longestBadge).trim().toUpperCase(),
+    folder,
   };
-  return languages.flatMap((language) => {
-    const [short, long] = texts[language];
-    const station = {
-      voice: null,
-      group: "stations" as const,
-      language,
-      file,
-      official,
-      code,
-      hasTones: true,
-    };
-    const clip = (folder: string, text: string): Clip => ({
-      ...station,
-      key: clipKey(language, folder, file),
-      folder,
-      text,
-    });
-    return long === "" || long === short
-      ? [clip(shortNames, short)]
-      : [clip(shortNames, short), clip(longNames, long)];
-  });
+  return own.flatMap(({ path, group, text }) =>
+    isGroup(group)
+      ? [
+          {
+            key: `${folder}/${path}`,
+            voice,
+            group,
+            language: null,
+            folder,
+            file: path,
+            text,
+            official: "",
+            code: "",
+            hasTones: false,
+          },
+        ]
+      : [],
+  );
 }
 
-function gongName(file: string): string {
-  return file
-    .replace("klangtyp_", "Sound ")
-    .replace(/(\d)klang/, "$1 tones")
-    .replaceAll("/", ", ")
-    .replaceAll("_", " ");
-}
-
-function clipOfGong(file: string): Clip {
-  return {
-    key: clipKey(null, "", file),
-    voice: null,
-    group: "gongs",
-    language: null,
-    folder: "",
-    file,
-    text: `Gong ${gongName(file)}`,
-    official: "",
-    code: "",
-    hasTones: false,
-  };
-}
-
-const ownGong: Clip = {
-  key: frenchGong,
-  voice: null,
-  group: "gongs",
-  language: null,
-  folder: "",
-  file: "",
-  text: "French gong",
-  official: "Gong à la française",
-  code: "",
-  hasTones: false,
-};
-
-interface FurtherVoice extends Voice {
-  keyId?: string;
-  clips: (string | null)[][];
-}
-
-function clipOfVoice(
-  voice: Voice,
-  keyFolder: string,
-  row: (string | null)[],
-): Clip[] {
-  const [path, group, text, language, station] = row;
-  if (!path || !group || !text || !isGroup(group)) {
-    return [];
-  }
-  return [
-    {
-      key: `${keyFolder}/${path}`,
-      voice,
-      group,
-      language: languages.find((known) => known === language) ?? null,
-      folder: keyFolder,
-      file: station === undefined || station === "" ? path : (station ?? path),
-      text,
-      official: "",
-      code: "",
-      hasTones: false,
-    },
-  ];
-}
-
-function withoutClips({ id, name, badge, folder }: Voice): Voice {
-  return { id, name, badge, folder };
-}
-
-const loadedVoices: readonly FurtherVoice[] = furtherVoices.voices;
-
-export const voices: readonly Voice[] = loadedVoices.map(withoutClips);
-
-export const mainRecordings: RecordingSet = {
-  folder: "blechelse",
-};
+const ownClips = (found?.own ?? []).flatMap(clipsOfOwnVoice);
 
 export const clips: readonly Clip[] = [
-  ...catalogue.sets.flatMap(clipsOfSet),
-  ...catalogue.stations.flatMap(clipsOfStation),
-  ownGong,
-  ...catalogue.gongs.map(clipOfGong),
-  ...loadedVoices.flatMap((loaded) => {
-    const voice = withoutClips(loaded);
-    const keyFolder = `voice/${loaded.keyId ?? loaded.id}`;
-    return loaded.clips.flatMap((row) => clipOfVoice(voice, keyFolder, row));
-  }),
+  ...knownClips.filter(isRecorded),
+  ...ownClips,
 ];
 
 const clipsByVoice = Map.groupBy(clips, ({ voice }) => voice?.id ?? null);
@@ -228,10 +83,58 @@ const countsByVoice = new Map(
   }),
 );
 
+const ownVoices = new Map(ownClips.map(({ voice }) => [voice?.id, voice]));
+
+export const voices: readonly Voice[] = [
+  ...ownVoices.values(),
+  ...knownVoices.filter(({ id }) => clipsByVoice.has(id)),
+].filter((voice) => voice !== null);
+
+export const hasStationVoice = clips.some(
+  ({ key, voice }) => voice === null && key !== frenchGong,
+);
+
+export const hasRecordings = hasStationVoice || voices.length > 0;
+
+export const firstVoice: string | null = hasStationVoice
+  ? null
+  : (voices[0]?.id ?? null);
+
+function hasMainClips(language: Language, folder: string): boolean {
+  return clips.some(
+    (clip) =>
+      clip.voice === null &&
+      clip.language === language &&
+      clip.folder === folder,
+  );
+}
+
+export const sentenceLanguages: readonly Language[] = languages.filter(
+  (language) =>
+    hasMainClips(language, phraseFolder) && hasMainClips(language, shortNames),
+);
+
+export function spokenLanguage(wanted: Language): Language {
+  return sentenceLanguages.includes(wanted) ? wanted : "dt";
+}
+
+export const canAnnounce = sentenceLanguages.includes("dt");
+
+function canBeGermanInstead({ voice, group, language }: Clip): boolean {
+  return voice === null && group === "stations" && language !== "dt";
+}
+
+export const shownLanguages: readonly Language[] = languages.filter(
+  (language) =>
+    clips.some(
+      (clip) => clip.language === language && !canBeGermanInstead(clip),
+    ),
+);
+
+export const firstLanguage: Language = shownLanguages[0] ?? "dt";
+
 export function groupsOf(voice: string | null): readonly Group[] {
-  return voice === null
-    ? groups
-    : groups.filter((group) => countsByVoice.get(voice)?.has(group));
+  return groups.filter((group) => countsByVoice.get(voice)?.has(group));
 }
 
 export function largestGroupOf(voice: string | null): Group {
@@ -246,7 +149,7 @@ export function clipWith(key: string): Clip | null {
 }
 
 export function isKnownClip(key: string): boolean {
-  return byKey.has(key);
+  return found === null || byKey.has(key);
 }
 
 export function clipAt(
@@ -255,37 +158,6 @@ export function clipAt(
   file: string,
 ): Clip | null {
   return clipWith(clipKey(language, folder, file));
-}
-
-export function pathsOf(clip: Clip, tone: Tone): string[] {
-  if (clip.key === frenchGong) {
-    return [];
-  }
-  if (clip.voice !== null) {
-    return [clip.key.slice(clip.folder.length + 1)];
-  }
-  if (clip.language === null) {
-    return [`gong/${clip.file}.wav`];
-  }
-  const isOnlyName =
-    clip.folder === shortNames &&
-    clipAt(clip.language, longNames, clip.file) === null;
-  const folders = isOnlyName ? [shortNames, longNames] : [clip.folder];
-  const pathsIn = (language: Language, wanted: Tone) =>
-    folders.map((folder) =>
-      clip.hasTones
-        ? `${language}/${folder}/${wanted}/${clip.file}.wav`
-        : `${language}/${folder}/${clip.file}.wav`,
-    );
-  const other: Tone = tone === "hoch" ? "tief" : "hoch";
-  const own = pathsIn(clip.language, tone);
-  if (clip.hasTones) {
-    own.push(...pathsIn(clip.language, other));
-  }
-  if (clip.group === "stations" && clip.language !== "dt") {
-    own.push(...pathsIn("dt", tone), ...pathsIn("dt", other));
-  }
-  return own;
 }
 
 export function folded(text: string): string {

@@ -24,4 +24,5 @@ script="$(grep --only-matching --max-count=1 '/assets/[^"]*\.js' <<<"$page")"
 fetch "$script" >/dev/null
 fetch /robots.txt >/dev/null
 fetch /api/health | grep --quiet '"ok":true'
+fetch /api/recordings | grep --quiet '"own":'
 echo "Website, scripts and live trains answer."

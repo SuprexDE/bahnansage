@@ -1,7 +1,7 @@
+import { largestRecording } from "../../shared/recordings";
 import type { RecordingSet } from "./catalogue";
 
 const loadsAtOnce = 6;
-const largestRecording = 4 * 1024 * 1024;
 const timeoutMs = 20_000;
 const readAgainAfterMs = 1500;
 const address = (import.meta.env.VITE_RECORDINGS_URL ?? "/recordings").replace(

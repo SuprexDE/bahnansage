@@ -11,6 +11,7 @@ import {
   noticeFolder,
   phraseFolder,
   reasonFolder,
+  sentenceLanguages,
   shortNames,
   trainFolder,
   type Clip,
@@ -119,11 +120,13 @@ function addTo(index: Index, text: string, candidate: Candidate) {
 }
 
 function isSearchedByText(clip: Clip, language: Language): boolean {
-  return (
-    clip.voice === null &&
-    clip.language === language &&
-    !spokenByParser.has(clip.folder)
-  );
+  if (clip.voice !== null) {
+    return (
+      !sentenceLanguages.includes(language) &&
+      (clip.language === null || clip.language === language)
+    );
+  }
+  return clip.language === language && !spokenByParser.has(clip.folder);
 }
 
 function addClip(index: Index, clip: Clip, language: Language) {

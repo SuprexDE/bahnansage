@@ -17,7 +17,14 @@ import { pickerPlace } from "./pickerPlace";
 import { SwapPicker, type SwapRequest } from "./SwapPicker";
 import { SplitFlapBoard } from "./board/SplitFlapBoard";
 import { BuildingArea, type AreaActions } from "./BuildingArea";
-import { isKnownClip, type Language, type Tone } from "./catalogue";
+import {
+  canAnnounce,
+  firstLanguage,
+  isKnownClip,
+  spokenLanguage,
+  type Language,
+  type Tone,
+} from "./catalogue";
 import {
   appended,
   blocksBetween,
@@ -58,6 +65,7 @@ import { freeName, keepArea, loadArea, saveAnnouncement } from "./storage";
 import { SoundProblem } from "./SoundProblem";
 import { SuggestionBar } from "./SuggestionBar";
 import { TemplateDialog } from "./templates/TemplateDialog";
+import { hasTemplates } from "./templates/templates";
 import { translated } from "./translating";
 import { hasOtherSpeaker, separatedBySpeaker } from "./speakers";
 import { useAnnouncementPlayer } from "./useAnnouncementPlayer";
@@ -88,12 +96,15 @@ export function Announcer() {
     historyOf(loadArea(isKnownClip)),
   );
   const chains = history.present;
+  const [loadedChains] = useState(chains);
+  const isAreaKept = useRef(false);
   const [selectedBlock, setSelectedBlock] = useState<string | null>(null);
   const [marked, setMarked] = useState(nothingMarked);
   const [isPicking, setPicking] = useState(false);
   const [chosenChain, setChosenChain] = useState<string | null>(null);
   const [text, setText] = useState("");
-  const [language, setLanguage] = useState<Language>("dt");
+  const [language, setLanguage] = useState(firstLanguage);
+  const announced = spokenLanguage(language);
   const searchedText = useDeferredValue(text);
   const [swapping, setSwapping] = useState<SwapRequest | null>(null);
   const [refusedAfter, setRefusedAfter] = useState<readonly Block[] | null>(
@@ -133,9 +144,12 @@ export function Announcer() {
   );
 
   useEffect(() => {
-    keepArea(chains);
+    if (chains !== loadedChains || isAreaKept.current) {
+      isAreaKept.current = true;
+      keepArea(chains);
+    }
     player.prepare(chains.flatMap(({ blocks }) => blocks));
-  }, [chains, player]);
+  }, [chains, loadedChains, player]);
 
   const shownBlock = state.playing ?? selectedBlock;
   useEffect(() => {
@@ -376,12 +390,12 @@ export function Announcer() {
     setMessage(`Added in ${languageNames[to]} below.`);
   };
   const random = () => {
-    const blocks = randomAnnouncement(language);
+    const blocks = randomAnnouncement(announced);
     if (blocks.length === 0) {
       setMessage("No random announcement could be made. Try again.");
       return;
     }
-    addChain(blocks);
+    addChain(blocks, announced);
     play(blocks);
     setMessage("Attention please, a random announcement.");
   };
@@ -735,7 +749,7 @@ export function Announcer() {
   };
   const editLive = (blocks: Block[]) => {
     setLive(false);
-    addChain(blocks);
+    addChain(blocks, announced);
     setMessage("Added to the building area. Change it as you like.");
   };
   const start = useStable({
@@ -794,11 +808,13 @@ export function Announcer() {
         },
     play: selectedChain === null ? null : playSelected,
     stop: isAudible ? stop : null,
-    random,
-    templates: () => {
-      setDialog("templates");
-    },
-    live: toggleLive,
+    random: canAnnounce ? random : null,
+    templates: hasTemplates
+      ? () => {
+          setDialog("templates");
+        }
+      : null,
+    live: canAnnounce ? toggleLive : null,
     undo: history.past.length === 0 ? null : undo,
     redo: history.future.length === 0 ? null : redo,
     tidy: () => {
@@ -826,7 +842,7 @@ export function Announcer() {
           <LiveView
             player={player}
             state={state}
-            language={language}
+            language={announced}
             onLanguage={setLanguage}
             onEdit={editLive}
             isFolded={isFolded}
@@ -924,11 +940,11 @@ export function Announcer() {
       )}
       {dialog === "templates" && (
         <TemplateDialog
-          language={language}
+          language={announced}
           onHear={play}
           onBuild={(blocks) => {
             closeDialog();
-            addChain(blocks);
+            addChain(blocks, announced);
             play(blocks);
             setMessage("Made from a template. Change it as you like.");
           }}

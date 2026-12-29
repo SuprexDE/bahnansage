@@ -1,3 +1,4 @@
+import { longestClipKey } from "../../shared/recordings";
 import { browserStorage } from "./browserStorage";
 import { languages, type Language, type Tone } from "./catalogue";
 import { newId, type Block, type Chain } from "./model";
@@ -20,7 +21,6 @@ const volumeKey = "announcer.volume";
 const mostSaved = 200;
 const longestName = 80;
 const longestId = 100;
-const longestClipKey = 200;
 const longestWord = 2000;
 const longestPause = 10;
 

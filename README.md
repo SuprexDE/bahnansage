@@ -9,9 +9,51 @@ Build your own railway announcements from real recordings. Every recording is a 
 
 An independent hobby project, not affiliated with Deutsche Bahn or any other railway company.
 
-## Recordings
+## Start
 
-The recordings are not part of this repository. They are files on your own server, in one folder with these subfolders:
+Needs Docker.
+
+```sh
+git clone https://github.com/SuprexDE/station-announcer.git
+cd station-announcer
+mkdir -p recordings/own
+docker compose up -d --build
+```
+
+Then open http://127.0.0.1:8090. The recordings are not part of this repository, so the list of blocks is empty at first. Add your own:
+
+## Your own recordings
+
+Every folder in `recordings/own` is a voice, and every sound file in it is a block. The name of the file is the text on the block:
+
+```text
+recordings/own/
+  My tram/
+    phrases/Next stop.wav
+    stations/Main station.mp3
+    stations/Town hall.mp3
+    gongs/Gong.wav
+```
+
+Put every file into the folder of a voice, not directly into `own`. Load the page again after about 15 seconds. Nothing has to be built or started again.
+
+- **Kinds:** `phrases`, `stations`, `trains`, `numbers`, `times`, `delays`, `reasons`, `notices` and `gongs`. They decide the colour and the category of a block. Everything else counts as a phrase.
+- **Files:** WAV, MP3, OGG, Opus, M4A, AAC or FLAC, up to 4 MB each and 10,000 altogether. Not every browser plays every format, WAV and MP3 always work.
+- **Files with codes as names:** put a file `texts.txt` into the folder of the voice, with one line for each file:
+
+  ```text
+  stations/0815.wav = Main station
+  phrases/tn.wav = Next stop
+  ```
+
+- **Readable files:** the folder and its files have to be readable for everybody, because the containers run without root: `chmod -R a+rX recordings`.
+- **Rights:** only publish recordings you are allowed to publish.
+
+With recordings of your own you can put blocks together, write sentences, save and export. Random announcements, templates, live trains, suggestions and translations need the DB set `blechelse` below, because they follow its sentences. Only the template "On board in Austria" needs `oebb` instead.
+
+## Known sets
+
+The program knows the texts of these sets. Put a set into `recordings` under exactly this name, upper and lower case matter. All of them are optional, and the website only shows what is there:
 
 | Folder            | Content                                               |
 | ----------------- | ----------------------------------------------------- |
@@ -23,22 +65,21 @@ The recordings are not part of this repository. They are files on your own serve
 | `oebb`            | Trains in Austria, all files in one folder            |
 | `sound-effects`   | Background sounds, with the folder `Vol 4`            |
 
-Only `blechelse` is needed. Without another folder, the blocks of its voices stay silent. Upper and lower case matter.
-
-Check a folder for missing files:
+See what was found, what is missing and which files cannot be used:
 
 ```sh
-npm run check:recordings -- /path/to/recordings
+docker compose exec live-trains node scripts/checkRecordings.ts
 ```
 
 ## Run it on a server
 
-```sh
-cp .env.example .env
-docker compose up -d --build
-```
+Start it as above. For other settings copy `.env.example` to `.env` and change it first:
 
-Set `RECORDINGS_DIR` and `SITE_URL`, the public address, in `.env` first. Without `SITE_URL` search engines are asked not to list the website. After changing it, build again. The folder and its files have to be readable for everybody, because nginx runs without root. The website then listens on `127.0.0.1:8090`. Put your own reverse proxy with HTTPS in front of it. It must set `X-Forwarded-For` itself, because visitors are told apart by it.
+- **`RECORDINGS_DIR`:** the folder with the recordings, by default `recordings`.
+- **`LISTEN`:** the address of the website, by default `127.0.0.1:8090`.
+- **`SITE_URL`:** the public address. Without it search engines are asked not to list the website. After changing it, build again.
+
+Put your own reverse proxy with HTTPS in front of it. It must set `X-Forwarded-For` itself, because visitors are told apart by it.
 
 ### With the images from GitHub
 
@@ -69,7 +110,7 @@ npm run server
 npm run dev
 ```
 
-`npm run dev` takes the recordings from `RECORDINGS_URL`, by default `http://127.0.0.1:8090`.
+`npm run dev` takes the recordings from `RECORDINGS_URL`, by default `http://127.0.0.1:8090`, which is the address of the containers. `npm run server` looks for them in `RECORDINGS_DIR`, by default `recordings`. Both should be the same folder. Without Docker, `npm run check:recordings -- /path/to/recordings` checks a folder.
 
 Before pushing:
 

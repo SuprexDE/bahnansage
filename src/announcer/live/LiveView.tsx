@@ -4,7 +4,12 @@ import { enterFullScreen } from "../../ui/fullScreen";
 import { openContextMenu } from "../../ui/openMenu";
 import { LanguageSwitch } from "../BlockBox";
 import { SplitFlapBoard } from "../board/SplitFlapBoard";
-import { clipAt, shortNames, type Language } from "../catalogue";
+import {
+  clipAt,
+  sentenceLanguages,
+  shortNames,
+  type Language,
+} from "../catalogue";
 import type { Block } from "../model";
 import type { AnnouncementPlayer, PlayerState } from "../player";
 import { DepartureBoard } from "../departures/DepartureBoard";
@@ -168,6 +173,7 @@ export function LiveView({
       <div className="ab-live-bar">
         <LanguageSwitch
           label="Language"
+          offered={sentenceLanguages}
           value={language}
           onChange={onLanguage}
         />

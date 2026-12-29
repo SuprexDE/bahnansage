@@ -1,9 +1,12 @@
 import {
+  canAnnounce,
+  clipAt,
   clips,
   delayFolder,
   noticeFolder,
   reasonFolder,
   sectionFolder,
+  shortNames,
   trainFolder,
   type Language,
 } from "../catalogue";
@@ -24,7 +27,7 @@ import { clipsOfNumber } from "../numbers";
 import { translated } from "../translating";
 import { austrianRoutes, callsOnRoute, textOfCall } from "./austria";
 
-export const templateIds = [
+const templateIds = [
   "arriving",
   "departing",
   "delay",
@@ -105,22 +108,6 @@ export interface Values {
 
 const noStation: StationChoice = { file: "", text: "" };
 
-export const defaultValues: Values = {
-  kind: "ice",
-  number: "597",
-  destination: { file: "8000261", text: "München Hbf" },
-  vias: [{ file: "8000284", text: "Nürnberg Hbf" }, noStation, noStation],
-  platform: "7",
-  newPlatform: "9",
-  sections: "",
-  time: "14:35",
-  delay: "010",
-  reason: "",
-  notice: "001",
-  austrianRoute: austrianRoutes[0] ?? "",
-  austrianCall: "0",
-};
-
 export interface Option {
   value: string;
   label: string;
@@ -164,6 +151,37 @@ export function austrianCallOptions(route: string): Option[] {
     label: textOfCall(call),
   }));
 }
+
+export const usableTemplates: readonly TemplateId[] = templateIds.filter(
+  (id) => (id === "austria" ? austrianRoutes.length > 0 : canAnnounce),
+);
+
+export const hasTemplates = usableTemplates.length > 0;
+
+function recordedOr(options: readonly Option[], wanted: string): string {
+  const isRecorded = options.some(({ value }) => value === wanted);
+  return isRecorded ? wanted : (options[0]?.value ?? "");
+}
+
+function recordedStation(file: string, text: string): StationChoice {
+  return clipAt("dt", shortNames, file) === null ? noStation : { file, text };
+}
+
+export const defaultValues: Values = {
+  kind: recordedOr(trainOptions, "ice"),
+  number: "597",
+  destination: recordedStation("8000261", "München Hbf"),
+  vias: [recordedStation("8000284", "Nürnberg Hbf"), noStation, noStation],
+  platform: "7",
+  newPlatform: "9",
+  sections: "",
+  time: "14:35",
+  delay: recordedOr(delayOptions, "010"),
+  reason: "",
+  notice: recordedOr(noticeOptions, "001"),
+  austrianRoute: austrianRoutes[0] ?? "",
+  austrianCall: "0",
+};
 
 export type Built = { blocks: Block[] } | { problem: string };
 

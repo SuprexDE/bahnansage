@@ -1,13 +1,10 @@
 import {
   clips,
-  clipWith,
   delayFolder,
   frenchGong,
-  germanGong,
   noticeFolder,
   reasonFolder,
   sectionFolder,
-  type Clip,
   type Language,
   type Tone,
 } from "./catalogue";
@@ -16,6 +13,7 @@ import {
   departureBetween,
   directionTo,
   german,
+  gong as usualGong,
   numberBetween,
   olderPhrase,
   olderWords,
@@ -248,14 +246,6 @@ function safetyNotice({ random }: Journey): Block[] {
   return german(noticeFolder, pick(random, notices));
 }
 
-function clipOrFail(key: string): Clip {
-  const clip = clipWith(key);
-  if (clip === null) {
-    throw new Error(`no clip ${key}`);
-  }
-  return clip;
-}
-
 const patterns = [
   arrival,
   arrival,
@@ -281,7 +271,7 @@ const patterns = [
 
 function gong(random: Random, language: Language): Block[] {
   if (language !== "en") {
-    return [blockOf(clipOrFail(language === "fr" ? frenchGong : germanGong))];
+    return usualGong(language);
   }
   const others = clips.filter(
     (clip) =>
@@ -289,7 +279,7 @@ function gong(random: Random, language: Language): Block[] {
       clip.key !== frenchGong &&
       /^(513\/513_\d$|klangtyp_\d\/3klang)/.test(clip.file),
   );
-  return [blockOf(pick(random, others))];
+  return others.length === 0 ? [] : [blockOf(pick(random, others))];
 }
 
 export function randomAnnouncement(

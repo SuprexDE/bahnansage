@@ -15,7 +15,7 @@ import { frenchGongRate } from "./synthesis";
 import { timingOf } from "./timing";
 import { wavOf } from "./wav";
 
-const clipRate = 16_000;
+const stationVoiceRate = 16_000;
 const longestName = 60;
 const namingGroups: readonly Group[] = ["trains", "numbers", "stations"];
 
@@ -45,8 +45,10 @@ export async function exportedWav(
     return null;
   }
   const isPlain = place === "recording";
-  const isOnlySpeech = wanted.every(({ key }) => key !== frenchGong);
-  const rate = isPlain && isOnlySpeech ? clipRate : frenchGongRate;
+  const isStationVoice = wanted.every(
+    ({ key }) => key !== frenchGong && clipWith(key)?.voice === null,
+  );
+  const rate = isPlain && isStationVoice ? stationVoiceRate : frenchGongRate;
   const { starts, end } = timingOf(heard);
   const heardMove = train === null ? null : move;
   const quiet = end + secondsOfEcho(place);

@@ -5,7 +5,13 @@ import { BlockView } from "./BlockView";
 import { outline } from "./shape";
 import { speakersOf } from "./speakers";
 import { soundOf } from "./sounds";
-import { languages, type Language, type Tone } from "./catalogue";
+import {
+  hasRecordings,
+  sentenceLanguages,
+  shownLanguages,
+  type Language,
+  type Tone,
+} from "./catalogue";
 import { Bin, Icon } from "./glyphs";
 import { Helper } from "./Helper";
 import { StartPanel, type StartActions } from "./StartPanel";
@@ -108,15 +114,19 @@ function ChainHead({
         <Icon name="play" size={15} />
         Play
       </button>
-      <Flag language={chain.language} />
-      <b>{name}</b>
+      {shownLanguages.length > 0 && (
+        <>
+          <Flag language={chain.language} />
+          <b>{name}</b>
+        </>
+      )}
       <span>{`${String(chain.blocks.length)} blocks`}</span>
       {speakers > 1 && (
         <span title="Right-click to separate the speakers">
           {`${String(speakers)} speakers`}
         </span>
       )}
-      {languages
+      {sentenceLanguages
         .filter((language) => language !== chain.language)
         .map((language) => (
           <button
@@ -337,7 +347,7 @@ export const BuildingArea = memo(function BuildingArea({
           )}
         </div>
       </div>
-      <Helper chains={chains} isHidden={isHelperHidden} />
+      <Helper chains={chains} isHidden={!hasRecordings || isHelperHidden} />
       <div
         className={target?.type === "bin" ? "ab-bin ab-hot" : "ab-bin"}
         ref={zones.attach("bin")}

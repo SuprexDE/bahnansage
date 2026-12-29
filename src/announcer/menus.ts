@@ -1,6 +1,11 @@
 import type { MouseEvent } from "react";
 import { openContextMenu, type MenuEntry } from "../ui/openMenu";
-import { clipWith, languages, type Language, type Tone } from "./catalogue";
+import {
+  clipWith,
+  sentenceLanguages,
+  type Language,
+  type Tone,
+} from "./catalogue";
 import { chainHolding } from "./chains";
 import { counted, languageNames } from "./looks";
 import {
@@ -271,7 +276,7 @@ export function chainMenu(
       },
     },
     separator,
-    ...languages
+    ...sentenceLanguages
       .filter((other) => other !== chain.language)
       .map((other) => ({
         label: `Translate to ${languageNames[other]}`,

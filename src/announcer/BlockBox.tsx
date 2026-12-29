@@ -11,10 +11,13 @@ import { BlockView } from "./BlockView";
 import { soundOf } from "./sounds";
 import {
   findClips,
+  firstVoice,
   folded,
   groupsOf,
+  hasRecordings,
+  hasStationVoice,
   largestGroupOf,
-  languages,
+  shownLanguages,
   voices,
   type Group,
   type Language,
@@ -49,18 +52,23 @@ interface BlockBoxProps {
 
 interface LanguageSwitchProps {
   label: string;
+  offered?: readonly Language[];
   value: Language;
   onChange: (language: Language) => void;
 }
 
 export function LanguageSwitch({
   label,
+  offered = shownLanguages,
   value,
   onChange,
 }: LanguageSwitchProps) {
+  if (offered.length < 2) {
+    return null;
+  }
   return (
     <div className="ab-segments" role="group" aria-label={label}>
-      {languages.map((language) => (
+      {offered.map((language) => (
         <button
           key={language}
           type="button"
@@ -117,8 +125,10 @@ export const BlockBox = memo(function BlockBox({
   onAdd,
   onMenu,
 }: BlockBoxProps) {
-  const [chosenGroup, setGroup] = useState<Category>("phrases");
-  const [voice, setVoice] = useState<string | null>(null);
+  const [chosenGroup, setGroup] = useState<Category>(
+    firstVoice === null ? "phrases" : largestGroupOf(firstVoice),
+  );
+  const [voice, setVoice] = useState(firstVoice);
   const groups = groupsOf(voice);
   const group =
     chosenGroup === "pause" ? chosenGroup : groupIn(groups, chosenGroup);
@@ -160,7 +170,7 @@ export const BlockBox = memo(function BlockBox({
   const total = found.length + (isListingPauses ? pauses.length : 0);
   const count = isSearching
     ? `${counted(total, "block")} for "${wanted}"`
-    : `${String(total)} blocks`;
+    : counted(total, "block");
   const choose = (next: Category) => {
     setGroup(next);
     setBrowsedPast(text);
@@ -225,7 +235,7 @@ export const BlockBox = memo(function BlockBox({
               setExtra({ text, language, pages: 1 });
             }}
           >
-            <option value="">Station announcements</option>
+            {hasStationVoice && <option value="">Station announcements</option>}
             {voices.map(({ id, name }) => (
               <option key={id} value={id}>
                 {name}
@@ -256,9 +266,11 @@ export const BlockBox = memo(function BlockBox({
         ))}
         {total === 0 && (
           <li className="ab-none">
-            {isSearching
-              ? "No recording contains this. Try a shorter word or another voice."
-              : `This voice says nothing here in ${languageNames[language]}.`}
+            {!hasRecordings
+              ? "No recordings found."
+              : isSearching
+                ? "No recording contains this. Try a shorter word or another voice."
+                : `This voice says nothing here in ${languageNames[language]}.`}
           </li>
         )}
         {found.length > shown && (

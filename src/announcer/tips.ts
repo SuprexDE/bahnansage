@@ -1,4 +1,4 @@
-import { clipWith } from "./catalogue";
+import { canAnnounce, clipWith, sentenceLanguages, voices } from "./catalogue";
 import type { Block, Chain } from "./model";
 
 interface Tip {
@@ -34,7 +34,7 @@ const tips: readonly Tip[] = [
   },
   {
     text: "No idea? Press Random. All my trains follow real routes. Whether they are on time is another matter.",
-    fits: isEmpty,
+    fits: (chains) => canAnnounce && isEmpty(chains),
   },
   {
     text: "Nobody ever recorded the grey words. Click one and I suggest something similar. We apologise for any inconvenience.",
@@ -78,7 +78,7 @@ const tips: readonly Tip[] = [
   },
   {
     text: "International passengers? The flags above an announcement translate it.",
-    fits: hasAnnouncement,
+    fits: (chains) => sentenceLanguages.length > 1 && hasAnnouncement(chains),
   },
   {
     text: "Too many announcements at once? Right-click the empty area and choose Tidy up. If only it worked for timetables.",
@@ -94,15 +94,18 @@ const tips: readonly Tip[] = [
   },
   {
     text: "Train 623 is made of two recordings: six hundred, then twenty-three. Type the number and I put them together.",
+    fits: () => canAnnounce,
   },
   {
     text: "In a hurry? Double-click a block on the left to add it to the end of your announcement.",
   },
   {
-    text: "I am not alone. Choose another voice on the left: Berlin U-Bahn, Hannover trams, Austrian trains and more.",
+    text: "I am not alone. Choose another voice on the left. Some of them have never seen a train on time either.",
+    fits: () => voices.length > 1,
   },
   {
     text: "Every good announcement starts with a gong. There are several under Gongs, one of them French.",
+    fits: () => canAnnounce,
   },
   {
     text: "Space plays and stops. Ctrl+Z brings back what you deleted. Sadly not missed connections.",

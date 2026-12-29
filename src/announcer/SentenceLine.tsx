@@ -1,6 +1,6 @@
 import { useMemo, type Ref } from "react";
 import { LanguageSwitch } from "./BlockBox";
-import type { Language } from "./catalogue";
+import { sentenceLanguages, type Language } from "./catalogue";
 import { counted, sentenceExamples } from "./looks";
 import type { Block } from "./model";
 import { blocksOfSentence } from "./sentence";
@@ -57,7 +57,11 @@ export function SentenceLine({
         aria-label="Search blocks or write a sentence"
         autoComplete="off"
         spellCheck={false}
-        placeholder={`Search, or write a sentence: ${sentenceExamples[language]}`}
+        placeholder={
+          sentenceLanguages.includes(language)
+            ? `Search, or write a sentence: ${sentenceExamples[language]}`
+            : "Search, or write a sentence"
+        }
         onChange={(event) => {
           onText(event.target.value);
         }}
