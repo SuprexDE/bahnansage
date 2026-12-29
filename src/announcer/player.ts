@@ -466,13 +466,13 @@ export class AnnouncementPlayer {
   }
 
   #recordingsOf(voice: Voice | null): Recordings {
-    const name = voice?.id ?? "";
-    const known = this.#recordings.get(name);
+    const set = voice ?? mainRecordings;
+    const known = this.#recordings.get(set.folder);
     if (known !== undefined) {
       return known;
     }
-    const made = new Recordings(voice ?? mainRecordings);
-    this.#recordings.set(name, made);
+    const made = new Recordings(set);
+    this.#recordings.set(set.folder, made);
     return made;
   }
 

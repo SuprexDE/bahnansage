@@ -1,5 +1,9 @@
 # Changes
 
+## 1.1.0
+
+- The recordings of the male train voice are one voice in the list, and each text is only offered once
+
 ## 1.0.1
 
 - The code is available under the MIT license

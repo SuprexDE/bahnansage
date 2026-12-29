@@ -66,14 +66,6 @@ function clipsOfOwnVoice({ name, folder, clips: own }: OwnVoice): Clip[] {
 
 const ownClips = (found?.own ?? []).flatMap(clipsOfOwnVoice);
 
-export const clips: readonly Clip[] = [
-  ...knownClips.filter(isRecorded),
-  ...ownClips,
-];
-
-const clipsByVoice = Map.groupBy(clips, ({ voice }) => voice?.id ?? null);
-
-export const maleTrainVoice = "male-train-voice";
 const maleTrainSets: ReadonlySet<string> = new Set([
   "regional",
   "north",
@@ -84,20 +76,55 @@ const maleTrainSets: ReadonlySet<string> = new Set([
   "hamburg-sbahn",
 ]);
 
-export function isMaleTrainSet({ id }: Voice): boolean {
-  return maleTrainSets.has(id);
+const maleTrainVoice = {
+  id: "male-train-voice",
+  name: "Male train voice",
+  badge: "TRAIN",
+};
+
+function withSpeaker(clip: Clip): Clip {
+  const { voice, language } = clip;
+  if (voice === null || !maleTrainSets.has(voice.id)) {
+    return clip;
+  }
+  return {
+    ...clip,
+    voice:
+      language === "en"
+        ? { ...voice, name: `${voice.name}, English` }
+        : { ...voice, ...maleTrainVoice },
+  };
 }
 
-const maleTrainClips = clips
-  .filter(
-    ({ voice, language }) =>
-      voice !== null && isMaleTrainSet(voice) && language !== "en",
-  )
-  .sort((a, b) => a.text.localeCompare(b.text, "de"));
+export const clips: readonly Clip[] = [
+  ...knownClips.filter(isRecorded).map(withSpeaker),
+  ...ownClips,
+];
 
-if (maleTrainClips.length > 0) {
-  clipsByVoice.set(maleTrainVoice, maleTrainClips);
+function spokenText({ group, language, text }: Clip): string {
+  const words = text.toLowerCase().split(/[^\p{L}\p{N}]+/u);
+  return [group, language, ...words.filter((word) => word !== "")].join(" ");
 }
+
+function withoutRepeated(spoken: readonly Clip[]): Clip[] {
+  const firstByText = new Map<string, Clip>();
+  for (const clip of spoken) {
+    const text = spokenText(clip);
+    if (!firstByText.has(text)) {
+      firstByText.set(text, clip);
+    }
+  }
+  return [...firstByText.values()];
+}
+
+const clipsByVoice = Map.groupBy(clips, ({ voice }) => voice?.id ?? null);
+
+clipsByVoice.set(
+  maleTrainVoice.id,
+  withoutRepeated(clipsByVoice.get(maleTrainVoice.id) ?? []).sort((a, b) =>
+    a.text.localeCompare(b.text, "de"),
+  ),
+);
 
 const countsByVoice = new Map(
   Array.from(clipsByVoice, ([voice, spoken]) => {
@@ -109,12 +136,17 @@ const countsByVoice = new Map(
   }),
 );
 
-const ownVoices = new Map(ownClips.map(({ voice }) => [voice?.id, voice]));
+const voicesById = new Map(clips.map(({ voice }) => [voice?.id, voice]));
 
 export const voices: readonly Voice[] = [
-  ...ownVoices.values(),
-  ...knownVoices.filter(({ id }) => clipsByVoice.has(id)),
-].filter((voice) => voice !== null);
+  ...new Set([
+    ...ownClips.map(({ voice }) => voice?.id),
+    maleTrainVoice.id,
+    ...knownVoices.map(({ id }) => id),
+  ]),
+]
+  .map((id) => voicesById.get(id) ?? null)
+  .filter((voice) => voice !== null);
 
 export const hasStationVoice = clips.some(
   ({ key, voice }) => voice === null && key !== frenchGong,
