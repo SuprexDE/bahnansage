@@ -1,8 +1,8 @@
-name: heuteohnehalt
+name: bahnansage
 
 services:
   website:
-    image: ${IMAGES:-heuteohnehalt}/website:${VERSION:-local}
+    image: ${IMAGES:-bahnansage}/website:${VERSION:-local}
     build:
       context: .
       dockerfile: deploy/Dockerfile
@@ -26,7 +26,7 @@ services:
     depends_on: [live-trains]
 
   live-trains:
-    image: ${IMAGES:-heuteohnehalt}/live-trains:${VERSION:-local}
+    image: ${IMAGES:-bahnansage}/live-trains:${VERSION:-local}
     build:
       context: .
       dockerfile: deploy/Dockerfile

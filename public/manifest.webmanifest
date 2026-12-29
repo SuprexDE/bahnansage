@@ -1,6 +1,6 @@
 {
-  "name": "Heute ohne Halt",
-  "short_name": "Heute ohne Halt",
+  "name": "Bahnansage",
+  "short_name": "Bahnansage",
   "description": "Build your own railway announcements from real recordings.",
   "start_url": "/",
   "display": "standalone",

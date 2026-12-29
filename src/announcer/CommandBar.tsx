@@ -49,7 +49,7 @@ export function CommandBar({
 }: CommandBarProps) {
   return (
     <header className="ab-commands" role="toolbar" aria-label="Commands">
-      <h1>Heute ohne Halt</h1>
+      <h1>Bahnansage</h1>
       <div>
         <button
           type="button"

@@ -20,7 +20,7 @@ function tagsFor(address: string): HtmlTagDescriptor[] {
   const application = {
     "@context": "https://schema.org",
     "@type": "WebApplication",
-    name: "Heute ohne Halt",
+    name: "Bahnansage",
     url: address,
     description: summary,
     applicationCategory: "MultimediaApplication",

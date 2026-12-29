@@ -1,4 +1,4 @@
-# Heute ohne Halt
+# Bahnansage
 
 Build your own railway announcements from real recordings. Every recording is a block. Blocks click together into sentences, in German, English and French.
 
@@ -14,8 +14,8 @@ An independent hobby project, not affiliated with Deutsche Bahn or any other rai
 Needs Docker.
 
 ```sh
-git clone https://github.com/SuprexDE/heuteohnehalt.git
-cd heuteohnehalt
+git clone https://github.com/SuprexDE/bahnansage.git
+cd bahnansage
 mkdir -p recordings/own
 docker compose up -d --build
 ```
@@ -86,7 +86,7 @@ Put your own reverse proxy with HTTPS in front of it. It must set `X-Forwarded-F
 GitHub builds both images after every push to `main` and once a week. Set `SITE_URL` as a variable of the repository first (Settings, Secrets and variables, Actions, Variables), because the address is built into the website. After changing it, start the workflow "Images" by hand on the Actions page. Then set these in `.env` on the server:
 
 ```sh
-IMAGES=ghcr.io/YOUR_NAME/heuteohnehalt
+IMAGES=ghcr.io/YOUR_NAME/bahnansage
 VERSION=main
 ```
 
