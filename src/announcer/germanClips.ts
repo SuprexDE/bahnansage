@@ -91,6 +91,21 @@ export function finalStation(file: string): Block[] {
   return long.length > 0 ? long : station(file);
 }
 
+export function enumerated(
+  first: string,
+  stations: readonly (readonly Block[])[],
+): Block[] {
+  const lastSpoken = stations.findLastIndex((blocks) =>
+    blocks.some(({ kind }) => kind === "clip"),
+  );
+  return stations.flatMap((blocks, index) => {
+    if (index === 0) {
+      return [...words(first), ...blocks];
+    }
+    return index === lastSpoken ? [...words(phrase.and), ...blocks] : blocks;
+  });
+}
+
 export function directionTo(
   destination: string,
   vias: readonly string[],
@@ -98,10 +113,10 @@ export function directionTo(
   return [
     ...words(phrase.to),
     ...finalStation(destination),
-    ...vias.flatMap((stop, index) => [
-      ...words(index === 0 ? phrase.via : phrase.and),
-      ...station(stop),
-    ]),
+    ...enumerated(
+      phrase.via,
+      vias.map((stop) => station(stop)),
+    ),
   ];
 }
 

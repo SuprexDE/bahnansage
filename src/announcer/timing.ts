@@ -56,7 +56,8 @@ function wantedGap(before: Block, after: Block): number {
   if (endsSentence(spoken) || sentenceBeginnings.test(text)) {
     return afterSentence;
   }
-  return goesDownBefore(before, next) || partBeginnings.test(text)
+  const isInList = spoken?.group === "stations" && next?.group === "stations";
+  return isInList || goesDownBefore(before, next) || partBeginnings.test(text)
     ? beforePart
     : insideSentence;
 }

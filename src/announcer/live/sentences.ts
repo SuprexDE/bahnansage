@@ -13,6 +13,7 @@ import {
 } from "../catalogue";
 import {
   clock,
+  enumerated,
   finalStation,
   german,
   gong,
@@ -29,7 +30,6 @@ import { stationFileOf } from "./stations";
 import { cityLineOf, delayOf, skippedStops, type Announced } from "./trains";
 import { spokenVias } from "./vias";
 
-const mostSkipped = 3;
 const longestSpokenDelay = 210;
 const spokenLines: Partial<Record<string, string>> = {
   RB: "regional_bahn_linie_",
@@ -67,10 +67,10 @@ function stationNamed(
 }
 
 function stationList(names: readonly string[], first: string): Block[] {
-  return names.flatMap((name, index) => [
-    ...words(index === 0 ? first : phrase.and),
-    ...stationNamed(name, station),
-  ]);
+  return enumerated(
+    first,
+    names.map((name) => stationNamed(name, station)),
+  );
 }
 
 function direction(train: LiveTrain, stationName: string): Block[] {
@@ -158,10 +158,14 @@ function apology({ reasons }: LiveTrain): Block[] {
 }
 
 function skipped(train: LiveTrain, stationName: string): Block[] {
-  const stops = skippedStops(train, stationName).slice(0, mostSkipped);
-  return stationList(
-    stops.map(({ name }) => name),
+  const stops = skippedStops(train, stationName);
+  return enumerated(
     phrase.skips,
+    stops.map(({ name }, index) =>
+      stationNamed(name, (file) =>
+        station(file, index === stops.length - 1 ? "tief" : "hoch"),
+      ),
+    ),
   );
 }
 
