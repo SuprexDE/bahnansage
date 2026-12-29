@@ -11,7 +11,7 @@ function addressOf(siteUrl: string): string {
   return `${origin}/`;
 }
 
-function tagsFor(address: string): HtmlTagDescriptor[] {
+function tagsFor(address: string, page: string): HtmlTagDescriptor[] {
   const property = (name: string, content: string): HtmlTagDescriptor => ({
     tag: "meta",
     attrs: { property: name, content },
@@ -39,17 +39,13 @@ function tagsFor(address: string): HtmlTagDescriptor[] {
   return [
     {
       tag: "link",
-      attrs: { rel: "canonical", href: address },
+      attrs: { rel: "canonical", href: page },
       injectTo: "head",
     },
-    property("og:url", address),
+    property("og:url", page),
     property("og:image", `${address}preview.png`),
     property("og:image:width", "1200"),
     property("og:image:height", "630"),
-    property(
-      "og:image:alt",
-      "A split-flap departure board above colourful announcement blocks",
-    ),
     {
       tag: "script",
       attrs: { type: "application/ld+json" },
@@ -58,6 +54,8 @@ function tagsFor(address: string): HtmlTagDescriptor[] {
     },
   ];
 }
+
+export const germanPage = "bahnhofsansagen.html";
 
 const hiddenTag: HtmlTagDescriptor = {
   tag: "meta",
@@ -70,8 +68,13 @@ export function searchEngines(siteUrl: string | undefined): Plugin {
     siteUrl === undefined || siteUrl === "" ? null : addressOf(siteUrl);
   return {
     name: "search-engines",
-    transformIndexHtml: () =>
-      address === null ? [hiddenTag] : tagsFor(address),
+    transformIndexHtml: (_, { path }) =>
+      address === null
+        ? [hiddenTag]
+        : tagsFor(
+            address,
+            `${address}${path.replace(/^\/(index\.html)?/, "")}`,
+          ),
     generateBundle() {
       const rules = [
         "User-agent: *",
@@ -80,10 +83,13 @@ export function searchEngines(siteUrl: string | undefined): Plugin {
       ];
       if (address !== null) {
         rules.push("", `Sitemap: ${address}sitemap.xml`);
+        const locations = ["", germanPage]
+          .map((page) => `<url><loc>${address}${page}</loc></url>`)
+          .join("");
         this.emitFile({
           type: "asset",
           fileName: "sitemap.xml",
-          source: `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${address}</loc></url></urlset>\n`,
+          source: `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${locations}</urlset>\n`,
         });
       }
       this.emitFile({

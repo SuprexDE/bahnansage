@@ -98,10 +98,13 @@ function departure({ random }: Journey, minuteTone: Tone = "hoch"): Block[] {
   return departureBetween(random, firstHour, lastHour, minuteTone);
 }
 
-function information(journey: Journey): Block[] {
+function information(
+  journey: Journey,
+  train = trainOn(journey.route, journey.random),
+): Block[] {
   return [
     ...words(phrase.information),
-    ...trainOn(journey.route, journey.random),
+    ...train,
     ...directionTo(journey.destination, journey.vias),
     ...departure(journey),
   ];
@@ -210,7 +213,8 @@ function cancellation(journey: Journey): Block[] {
 
 function platformChange(journey: Journey): Block[] {
   const change = [...words(phrase.fromPlatform), ...platform(journey.random)];
-  return [...information(journey), ...repeated(change)];
+  const train = trainOn(journey.route, journey.random);
+  return [...information(journey, train), ...repeated(train, change)];
 }
 
 function skippedStop(journey: Journey): Block[] {

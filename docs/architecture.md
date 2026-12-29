@@ -16,6 +16,7 @@
 ## Search engines and link previews
 
 - **Name:** the project is called "Bahnansage", a simple word that says what it does. It was called Station Announcer and, for an hour, Heute ohne Halt before. The repository and the images are called `bahnansage`, like the domain.
+- **German page** (`bahnhofsansagen.html`): the program is in English, but most people search in German, so this page explains it in German for search engines and their visitors. It is not a translation, so there is no `hreflang`. The start panel links to it.
 - **Text before the start:** `index.html` holds a short description for search engines and for browsers without JavaScript. While the program loads, only the name in the blue bar and the background are visible, so the page does not jump. The text appears if the program has not started after 10 seconds.
 - **`SITE_URL`** is the public address and is built into the website (`scripts/searchEngines.ts`): canonical address, preview image for shared links, structured data and `sitemap.xml`, which all need a full address. Without it the page says `noindex`, so a test copy does not end up in a search engine.
 - **Text without JavaScript:** `index.html` holds a short description of the program. React replaces it at the start.
@@ -46,6 +47,7 @@
 - **Templates** (`templates/`): arriving, ready to depart, delay, other platform, cancelled, passing through, safety notice and on board in Austria. The fields only offer what was recorded, and the sentences are built in German and translated like the random ones.
 - **Languages:** stations without an English or French recording of their own use the German one.
 - **French gong:** it is synthesised in the browser and not a recording.
+- **"Ich wiederhole"** after a change of platform repeats the train and the platform, not the whole announcement: "Ich wiederhole: ICE 597 heute von Gleis 9".
 - **Random announcements** follow real routes (`routes.ts`) with the stops in the right order, platforms 1 to 14 and reasons that fit. Long-distance trains have numbers of their line, regional trains are called by their line, such as RE 1, as in real stations. Sentences follow announcements that were quoted from stations where such quotes were found. There is no extra train and no "Willkommen in", because these older recordings do not fit the newer sentences. In French only routes to Paris and Brussels are used.
 - **Random announcements of other voices** (`randomOnBoard.ts`): "Random" uses the voice that is chosen in the list of blocks. These sets have no trains, times or platforms, so an announcement is an opening sound, "Nächster Halt", a station and the exit side, as far as the voice has them, or a complete notice. Austrian trains use a call of a real route. Phrases are found by their text, so it also works for your own voices. If the voice does not speak the chosen language, another one is used.
 - **Suggestions** (`suggesting.ts`) use the same routes. Train, number, destination and stops that are already there decide which routes still fit. They offer the next blocks and whole endings.

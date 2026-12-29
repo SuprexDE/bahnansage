@@ -63,7 +63,10 @@ export function StartPanel({ random, write, example, live }: StartActions) {
       <p>Or drag in a block from the list.</p>
       <p className="ab-independent">
         Build your own German railway announcements (Bahnhofsansagen,
-        Zugansagen) from real recordings and export them as WAV.
+        Zugansagen) from real recordings and export them as WAV.{" "}
+        <a href="/bahnhofsansagen.html" hrefLang="de" lang="de">
+          Auf Deutsch
+        </a>
       </p>
       <p className="ab-independent">
         An independent hobby project, not affiliated with any railway company.

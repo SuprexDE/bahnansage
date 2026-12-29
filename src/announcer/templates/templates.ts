@@ -282,7 +282,7 @@ const builders: Record<TemplateId, (values: Values) => Block[]> = {
       ...words(phrase.fromPlatform),
       ...platformClips(values.newPlatform, "a new platform"),
     ];
-    return [...intro, ...repeated(change)];
+    return [...intro, ...repeated(trainBlocks(values), change)];
   },
   cancellation: (values) => [
     ...information(values),

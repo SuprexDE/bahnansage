@@ -175,9 +175,9 @@ function arriving(train: LiveTrain, stationName: string): Block[] {
   ];
 }
 
-function changedPlatform({ platform }: LiveTrain): Block[] {
-  const change = onPlatform(phrase.fromPlatform, platform);
-  return repeated(change);
+function changedPlatform(train: LiveTrain): Block[] {
+  const change = onPlatform(phrase.fromPlatform, train.platform);
+  return repeated(trainName(train), change);
 }
 
 function germanAnnouncement(

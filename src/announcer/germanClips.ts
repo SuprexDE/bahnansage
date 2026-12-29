@@ -130,8 +130,15 @@ export function passingAt(platform: readonly Block[]): Block[] {
   ];
 }
 
-export function repeated(change: readonly Block[]): Block[] {
-  return [...change, ...words(phrase.repeat), ...change.map(copyOf)];
+export function repeated(
+  train: readonly Block[],
+  change: readonly Block[],
+): Block[] {
+  return [
+    ...change,
+    ...words(phrase.repeat),
+    ...[...train, ...change].map(copyOf),
+  ];
 }
 
 export function gong(language: Language): Block[] {

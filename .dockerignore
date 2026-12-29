@@ -2,6 +2,7 @@
 !package.json
 !package-lock.json
 !index.html
+!bahnhofsansagen.html
 !vite.config.ts
 !src
 !shared
