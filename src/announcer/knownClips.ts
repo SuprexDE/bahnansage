@@ -28,6 +28,11 @@ export interface Voice extends RecordingSet {
   badge: string;
 }
 
+export interface Part {
+  start: number;
+  end: number | null;
+}
+
 export interface Clip {
   key: string;
   voice: Voice | null;
@@ -39,6 +44,7 @@ export interface Clip {
   official: string;
   code: string;
   hasTones: boolean;
+  part?: Part;
 }
 
 interface ClipSet {
@@ -165,32 +171,36 @@ const ownGong: Clip = {
   hasTones: false,
 };
 
+type VoiceRow = (string | number | null)[];
+
+const gongMark = "#gong";
+
 interface FurtherVoice extends Voice {
   keyId?: string;
-  clips: (string | null)[][];
+  clips: VoiceRow[];
 }
 
-function clipOfVoice(
-  voice: Voice,
-  keyFolder: string,
-  row: (string | null)[],
-): Clip[] {
-  const [path, group, text, language, station] = row;
+function clipOfVoice(voice: Voice, keyFolder: string, row: VoiceRow): Clip[] {
+  const [path, group, text, language, station] = row.map((cell) =>
+    typeof cell === "string" ? cell : "",
+  );
+  const [start, end] = row.filter((cell) => typeof cell === "number");
   if (!path || !group || !text || !isGroup(group)) {
     return [];
   }
   return [
     {
-      key: `${keyFolder}/${path}`,
+      key: `${keyFolder}/${path}${end === undefined ? "" : gongMark}`,
       voice,
       group,
       language: languages.find((known) => known === language) ?? null,
       folder: keyFolder,
-      file: station === undefined || station === "" ? path : (station ?? path),
+      file: station === undefined || station === "" ? path : station,
       text,
       official: "",
       code: "",
       hasTones: false,
+      ...(start !== undefined && { part: { start, end: end ?? null } }),
     },
   ];
 }
@@ -226,7 +236,8 @@ export function pathsOf(clip: Clip, tone: Tone): string[] {
     return [];
   }
   if (clip.voice !== null) {
-    return [clip.key.slice(clip.folder.length + 1)];
+    const path = clip.key.slice(clip.folder.length + 1);
+    return [path.endsWith(gongMark) ? path.slice(0, -gongMark.length) : path];
   }
   if (clip.language === null) {
     return [`gong/${clip.file}.wav`];

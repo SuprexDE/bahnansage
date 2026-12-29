@@ -3,6 +3,8 @@
 ## Unreleased
 
 - A loudspeaker on the wall talks along on the board, in place of the VU meter
+- Gongs inside recordings are blocks of their own, and stations and notices start with the speech
+- The trams of Hannover are gone, because they were recorded outdoors with a lot of noise
 
 ## 1.1.0
 

@@ -19,6 +19,7 @@ import {
 import { noisyPlaceOf, type SoundSettings } from "./acoustics/settings";
 import { frenchGongRate, frenchGongSamples } from "./synthesis";
 import { timingOf, type Heard } from "./timing";
+import { partOfRecording } from "./partOfRecording";
 
 const leadSeconds = 0.05;
 const keptSounds = 300;
@@ -462,7 +463,10 @@ export class AnnouncementPlayer {
     if (this.#isClosed) {
       throw new RecordingError("unreadable");
     }
-    return this.#audio().decodeAudioData(bytes);
+    const recording = await this.#audio().decodeAudioData(bytes);
+    return clip.part === undefined
+      ? recording
+      : partOfRecording(recording, clip.part);
   }
 
   #recordingsOf(voice: Voice | null): Recordings {

@@ -39,7 +39,6 @@ The program knows the texts of these sets. Put a set into `recordings` under exa
 | ----------------- | ----------------------------------------------------- |
 | `blechelse`       | DB Sprachbausteine 3.1, with `dt`, `en`, `fr`, `gong` |
 | `DB_DeutscheBahn` | Regional trains, Berlin U-Bahn, metronom and more     |
-| `uestra_hannover` | Hannover trams                                        |
 | `Hochbahn`        | Hamburg U-Bahn                                        |
 | `S-Bahn Hamburg`  | S-Bahn Hamburg                                        |
 | `oebb`            | Trains in Austria, all files in one folder            |
