@@ -67,6 +67,7 @@ import { useBlockDrag } from "./useBlockDrag";
 import { LiveView } from "./live/LiveView";
 import { useNextBlocks } from "./useNextBlocks";
 import { useStable } from "./useStable";
+import { useLongPress } from "../ui/useLongPress";
 import { DropZones } from "./zones";
 
 const exampleSentence =
@@ -116,6 +117,7 @@ export function Announcer() {
   const clipboard = useRef<readonly Snippet[]>([]);
   const [zones] = useState(() => new DropZones());
   const area = useAreaSize(root, ".ab-surface");
+  useLongPress(root);
 
   const selectedChain =
     chains.find(({ id }) => id === chosenChain) ??

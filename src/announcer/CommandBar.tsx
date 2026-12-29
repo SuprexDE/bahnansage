@@ -96,6 +96,7 @@ export function CommandBar({
         <button
           type="button"
           aria-haspopup="menu"
+          className="ab-place"
           title="Where the loudspeakers hang"
           onClick={({ currentTarget }) => {
             const { left, bottom } = currentTarget.getBoundingClientRect();

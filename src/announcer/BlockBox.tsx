@@ -130,6 +130,7 @@ export const BlockBox = memo(function BlockBox({
   const isSame = extra.text === text && extra.language === language;
   const shown = shownAtOnce * (isSame ? extra.pages : 1);
   const isSearching = text.trim() !== "" && text !== browsedPast;
+  const [isFolded, setFolded] = useState(false);
   const { wanted, found } = useMemo(
     () =>
       isSearching
@@ -192,8 +193,26 @@ export const BlockBox = memo(function BlockBox({
   };
 
   return (
-    <aside className="ab-box" ref={ref} aria-label="Blocks">
+    <aside
+      className="ab-box"
+      ref={ref}
+      aria-label="Blocks"
+      data-folded={isFolded && !isSearching ? true : undefined}
+    >
       <div className="ab-box-top">
+        <button
+          type="button"
+          className="ab-box-fold"
+          aria-expanded={!isFolded}
+          onClick={() => {
+            setFolded(!isFolded);
+          }}
+        >
+          <svg width="8" height="5" viewBox="0 0 8 5" aria-hidden="true">
+            <path d="M0 0h8L4 5z" fill="currentColor" />
+          </svg>
+          Blocks
+        </button>
         <label className="ab-voice">
           <span>Voice</span>
           <select

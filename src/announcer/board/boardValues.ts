@@ -210,7 +210,7 @@ function cut(text: string, width: number): string {
   );
 }
 
-function shortStation(name: string, width: number): string {
+export function abbreviatedStation(name: string, width: number): string {
   if (name.length <= width) {
     return name;
   }
@@ -220,8 +220,11 @@ function shortStation(name: string, width: number): string {
   if (abbreviated.length <= width) {
     return abbreviated;
   }
-  const bare = abbreviated.replace(/ ?\([^)]*\)/g, "");
-  return cut(bare, width);
+  return abbreviated.replace(/ ?\([^)]*\)/g, "");
+}
+
+function shortStation(name: string, width: number): string {
+  return cut(abbreviatedStation(name, width), width);
 }
 
 function shortReason(text: string): string {

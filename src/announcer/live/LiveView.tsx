@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import type { LiveTrain } from "../../../shared/liveTrains";
+import { enterFullScreen } from "../../ui/fullScreen";
 import { openContextMenu } from "../../ui/openMenu";
 import { LanguageSwitch } from "../BlockBox";
 import { SplitFlapBoard } from "../board/SplitFlapBoard";
 import { clipAt, shortNames, type Language } from "../catalogue";
 import type { Block } from "../model";
 import type { AnnouncementPlayer, PlayerState } from "../player";
+import { DepartureBoard } from "../departures/DepartureBoard";
 import { SoundProblem } from "../SoundProblem";
 import { keepStation, loadStation } from "../storage";
 import { useStable } from "../useStable";
@@ -61,7 +63,12 @@ export function LiveView({
   const [withNews, setWithNews] = useState(false);
   const [withCityTrains, setWithCityTrains] = useState(true);
   const [minute, setMinute] = useState(() => berlinMinute(new Date()));
-  const [spoken, setSpoken] = useState({ blocks: noBlocks, language });
+  const [spoken, setSpoken] = useState({
+    blocks: noBlocks,
+    language,
+    train: "",
+  });
+  const [isBoardOpen, setBoardOpen] = useState(false);
   const hearing = useRef<Hearing | null>(null);
   const isAutomatic = state.isStationOpen;
   const stationName = stationNameOf(station) ?? station;
@@ -81,7 +88,7 @@ export function LiveView({
   });
   const announce = (news: News) => {
     const blocks = announcementOf(news);
-    setSpoken({ blocks, language });
+    setSpoken({ blocks, language, train: keyOf(news.train) });
     void player.play(blocks);
   };
   const announceNext = () => {
@@ -194,7 +201,32 @@ export function LiveView({
         >
           Announce by itself
         </button>
+        <button
+          type="button"
+          className="ab-button"
+          title="A departure board for the whole screen"
+          onClick={() => {
+            setBoardOpen(true);
+            void enterFullScreen();
+          }}
+        >
+          Full screen
+        </button>
       </div>
+      {isBoardOpen && (
+        <DepartureBoard
+          trains={shown}
+          stationName={stationName}
+          language={language}
+          announced={state.isPlaying ? spoken.train : null}
+          isAutomatic={isAutomatic}
+          message={error === null ? waiting : `No new train data: ${error}`}
+          onAutomatic={toggleAutomatic}
+          onClose={() => {
+            setBoardOpen(false);
+          }}
+        />
+      )}
       <SplitFlapBoard
         blocks={spoken.blocks}
         language={spoken.language}

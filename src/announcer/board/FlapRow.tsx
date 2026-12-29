@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { memo, useEffect, useState } from "react";
 
 const letters = " ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÜ0123456789:+-.,()/";
 const flipsAtMost = 5;
@@ -81,7 +81,7 @@ interface FlapRowProps {
   isRightAligned?: boolean;
 }
 
-export function FlapRow({
+export const FlapRow = memo(function FlapRow({
   text,
   width,
   column,
@@ -101,4 +101,4 @@ export function FlapRow({
       )}
     </span>
   );
-}
+});

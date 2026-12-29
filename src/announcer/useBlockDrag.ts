@@ -272,13 +272,20 @@ export function useBlockDrag({
     const onCancel = (event: globalThis.PointerEvent) => {
       cancel(event);
     };
+    const forgetPress = () => {
+      if (current.current === null) {
+        press.current = null;
+      }
+    };
     window.addEventListener("pointermove", onMove);
     window.addEventListener("pointerup", onUp);
     window.addEventListener("pointercancel", onCancel);
+    window.addEventListener("contextmenu", forgetPress);
     return () => {
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
       window.removeEventListener("pointercancel", onCancel);
+      window.removeEventListener("contextmenu", forgetPress);
     };
   }, []);
 

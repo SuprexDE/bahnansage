@@ -8,55 +8,11 @@ import {
   type BoardField,
   type BoardValues,
 } from "./boardValues";
+import { boardWords } from "./boardWords";
 import { FlapRow } from "./FlapRow";
 import { useReducedMotion } from "./useReducedMotion";
 import { VuMeter } from "./VuMeter";
 import "./board.css";
-
-const words = {
-  dt: {
-    tag: "de",
-    time: "Zeit",
-    train: "Zug",
-    destination: "Ziel",
-    via: "Über",
-    platform: "Gleis",
-    note: "Hinweis",
-    to: "nach",
-    over: "über",
-    fold: "Tafel einklappen",
-    unfold: "Tafel ausklappen",
-    empty: "Noch keine Angaben",
-  },
-  en: {
-    tag: "en",
-    time: "Time",
-    train: "Train",
-    destination: "Destination",
-    via: "Via",
-    platform: "Platform",
-    note: "Remarks",
-    to: "to",
-    over: "via",
-    fold: "Fold board",
-    unfold: "Unfold board",
-    empty: "Nothing to show yet",
-  },
-  fr: {
-    tag: "fr",
-    time: "Heure",
-    train: "Train",
-    destination: "Destination",
-    via: "Via",
-    platform: "Voie",
-    note: "Remarques",
-    to: "à destination de",
-    over: "via",
-    fold: "Replier le tableau",
-    unfold: "Déplier le tableau",
-    empty: "Aucune information",
-  },
-};
 
 const rows: BoardField[][] = [
   ["time", "train", "destination", "platform"],
@@ -64,7 +20,7 @@ const rows: BoardField[][] = [
 ];
 
 function spokenSummary(values: BoardValues, language: Language): string {
-  const text = words[language];
+  const text = boardWords[language];
   const { train, destination, via, platform, time, note } = values;
   const isOrigin = destination.startsWith(`${originWords[language]} `);
   const heading =
@@ -103,7 +59,7 @@ export const SplitFlapBoard = memo(function SplitFlapBoard({
     [blocks, language],
   );
   const isStill = useReducedMotion();
-  const text = words[language];
+  const text = boardWords[language];
   const spoken = playing === null ? undefined : values.fieldOf.get(playing);
   const foldLabel = isFolded ? text.unfold : text.fold;
 

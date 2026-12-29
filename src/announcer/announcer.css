@@ -2,6 +2,7 @@
 .ab-floating {
   user-select: none;
   -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 
 .ab-window {
@@ -281,6 +282,22 @@
   flex-direction: column;
   gap: 6px;
   padding: 7px 8px 5px;
+}
+
+.ab-box-fold {
+  display: none;
+  align-items: center;
+  gap: 5px;
+  height: 27px;
+  padding: 0 9px;
+  color: var(--heading);
+  border: 1px solid #a9bcd9;
+  border-radius: 3px;
+  background: linear-gradient(#fff, #edf3fc 48%, #dfe9f8 50%, #eef4fd);
+}
+
+.ab-box-fold[aria-expanded="false"] svg {
+  transform: rotate(-90deg);
 }
 
 .ab-voice {
@@ -1134,9 +1151,27 @@
     border-bottom: 1px solid #7f9bc4;
   }
 
+  .ab-box[data-folded] {
+    height: auto;
+  }
+
+  .ab-box[data-folded] :is(.ab-categories, .ab-stock) {
+    display: none;
+  }
+
   .ab-box-top {
-    gap: 4px;
-    padding: 5px 6px 3px;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 5px;
+    padding: 5px 6px;
+  }
+
+  .ab-box-fold {
+    display: flex;
+  }
+
+  .ab-box-top > .ab-categories {
+    grid-column: 1 / -1;
   }
 
   .ab-categories {
@@ -1181,6 +1216,82 @@
 
   .ab-start button span {
     display: none;
+  }
+}
+
+@container ab (max-width: 480px) {
+  .ab-commands {
+    justify-content: space-between;
+  }
+
+  .ab-commands .ab-volume,
+  .ab-commands .ab-place span {
+    display: none;
+  }
+}
+
+@media (pointer: coarse) {
+  .ab-window .ab-commands {
+    height: 44px;
+  }
+
+  .ab-commands > div > button {
+    height: 38px;
+    min-width: 36px;
+    justify-content: center;
+  }
+
+  .ab-commands > div > :is(.ab-command-play, .ab-command-stop) {
+    min-width: 44px;
+  }
+
+  .ab-window .ab-box-fold,
+  .ab-window .ab-voice select,
+  .ab-window .ab-categories button {
+    height: 34px;
+  }
+
+  .ab-window .ab-segments button {
+    height: 32px;
+    min-width: 44px;
+  }
+
+  .ab-window :is(.ab-sentence > input, .ab-live-station > input) {
+    height: 34px;
+    font-size: 16px;
+  }
+
+  .ab-window .ab-button {
+    min-height: 34px;
+  }
+
+  .ab-window .ab-suggestions button {
+    min-height: 34px;
+  }
+
+  .ab-window .ab-live-play {
+    padding: 9px;
+  }
+
+  .ab-window .ab-suggested kbd {
+    display: none;
+  }
+
+  .ab-head button {
+    position: relative;
+    padding: 0 9px;
+  }
+
+  .ab-head button::after {
+    content: "";
+    position: absolute;
+    inset: -12px 0 -2px;
+  }
+
+  .ab-window .ab-tone::after {
+    content: "";
+    position: absolute;
+    inset: -6px -8px -8px -14px;
   }
 }
 
