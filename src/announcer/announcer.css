@@ -1228,6 +1228,11 @@
 }
 
 @container ab (max-width: 480px) {
+  .ab-status progress,
+  .ab-status > span:not(.ab-message) {
+    display: none;
+  }
+
   .ab-commands {
     justify-content: space-between;
   }
