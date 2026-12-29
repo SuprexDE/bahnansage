@@ -73,6 +73,32 @@ export const clips: readonly Clip[] = [
 
 const clipsByVoice = Map.groupBy(clips, ({ voice }) => voice?.id ?? null);
 
+export const maleTrainVoice = "male-train-voice";
+const maleTrainSets: ReadonlySet<string> = new Set([
+  "regional",
+  "north",
+  "ic2",
+  "onboard",
+  "rheinneckar",
+  "hannover-notices",
+  "hamburg-sbahn",
+]);
+
+export function isMaleTrainSet({ id }: Voice): boolean {
+  return maleTrainSets.has(id);
+}
+
+const maleTrainClips = clips
+  .filter(
+    ({ voice, language }) =>
+      voice !== null && isMaleTrainSet(voice) && language !== "en",
+  )
+  .sort((a, b) => a.text.localeCompare(b.text, "de"));
+
+if (maleTrainClips.length > 0) {
+  clipsByVoice.set(maleTrainVoice, maleTrainClips);
+}
+
 const countsByVoice = new Map(
   Array.from(clipsByVoice, ([voice, spoken]) => {
     const counts = new Map<Group, number>();

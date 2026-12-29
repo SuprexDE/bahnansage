@@ -16,11 +16,14 @@ import {
   groupsOf,
   hasRecordings,
   hasStationVoice,
+  isMaleTrainSet,
   largestGroupOf,
+  maleTrainVoice,
   shownLanguages,
   voices,
   type Group,
   type Language,
+  type Voice,
 } from "./catalogue";
 import {
   counted,
@@ -84,6 +87,17 @@ export function LanguageSwitch({
         </button>
       ))}
     </div>
+  );
+}
+
+const maleTrainSets = voices.filter(isMaleTrainSet);
+const otherVoices = voices.filter((voice) => !isMaleTrainSet(voice));
+
+function voiceOption({ id, name }: Voice) {
+  return (
+    <option key={id} value={id}>
+      {name}
+    </option>
   );
 }
 
@@ -239,11 +253,19 @@ export const BlockBox = memo(function BlockBox({
             }}
           >
             {hasStationVoice && <option value="">Station announcements</option>}
-            {voices.map(({ id, name }) => (
-              <option key={id} value={id}>
-                {name}
-              </option>
-            ))}
+            {maleTrainSets.length > 0 && (
+              <optgroup label="Male train voice">
+                <option value={maleTrainVoice}>Male train voice, all</option>
+                {maleTrainSets.map(voiceOption)}
+              </optgroup>
+            )}
+            {maleTrainSets.length > 0 ? (
+              <optgroup label="Other voices">
+                {otherVoices.map(voiceOption)}
+              </optgroup>
+            ) : (
+              otherVoices.map(voiceOption)
+            )}
           </select>
         </label>
         <div className="ab-categories" role="group" aria-label="Categories">
