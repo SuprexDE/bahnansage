@@ -1,0 +1,46 @@
+export const diversion = "diversion";
+
+const reasons: readonly [RegExp, string][] = [
+  [/fliegerbombe/, "020"],
+  [/notarzt/, "005"],
+  [/arztliche/, "013"],
+  [/personen (im|auf|in)/, "003"],
+  [/polizei/, "011"],
+  [/feuerwehr/, "012"],
+  [/streik/, "015"],
+  [/bauarbeiten/, "002"],
+  [/oberleitung/, "006"],
+  [/unfall.*bahnubergang/, "023"],
+  [/bahnubergang/, "033"],
+  [/signal/, "007"],
+  [/stellwerk/, "008"],
+  [/gegenstande/, "009"],
+  [/anschlussreisende/, "010"],
+  [/notbremse/, "014"],
+  [/tiere/, "024"],
+  [/schnee|witterung|hochwasser|erdrutsch/, "025"],
+  [/unwetter|sturm/, "017"],
+  [/zollkontrolle/, "018"],
+  [/vandalismus/, "019"],
+  [/brucke/, "021"],
+  [/baum/, "022"],
+  [/ausland/, "027"],
+  [/anderen zug$/, "041"],
+  [/vorausfahrenden/, "035"],
+  [/entgegenkommenden/, "036"],
+  [/vorfahrt/, "037"],
+  [/bereitstellung weiterer wagen/, "032"],
+  [/bereitstellung/, "039"],
+  [/vorheriger fahrt/, "040"],
+  [/streckensperrung/, "030"],
+  [/geschwindigkeitsbeschrankung/, "034"],
+  [/fahrgastaufkommen|haltezeit/, "029"],
+  [/umleitung/, diversion],
+  [/(storung|defekt|untersuchung) am zug|defekte tur|fahrzeugausfall/, "004"],
+  [/weiche|strecke/, "031"],
+  [/betriebsablauf/, "001"],
+];
+
+export function reasonFileOf(folded: string): string | null {
+  return reasons.find(([words]) => words.test(folded))?.[1] ?? null;
+}

@@ -1,0 +1,264 @@
+import {
+  memo,
+  useMemo,
+  useState,
+  type MouseEvent,
+  type PointerEvent,
+  type Ref,
+} from "react";
+import { BlockView } from "./BlockView";
+import { soundOf } from "./sounds";
+import {
+  findClips,
+  folded,
+  groupsOf,
+  largestGroupOf,
+  languages,
+  voices,
+  type Group,
+  type Language,
+} from "./catalogue";
+import {
+  counted,
+  darkText,
+  darkTextOn,
+  groupNames,
+  languageNames,
+  paints,
+} from "./looks";
+import { blockOf, pauseBlock, pauseLengths, type Block } from "./model";
+import type { PlayerState } from "./player";
+
+const shownAtOnce = 60;
+const widestStockBlock = 210;
+const shortestPauseSearch = 3;
+const pauses: readonly Block[] = pauseLengths.map(pauseBlock);
+
+type Category = Group | "pause";
+
+interface BlockBoxProps {
+  ref: Ref<HTMLElement>;
+  text: string;
+  language: Language;
+  sounds: PlayerState["sounds"];
+  onPress: (event: PointerEvent<HTMLElement>, block: Block) => void;
+  onHear: (event: MouseEvent, block: Block) => void;
+  onAdd: (block: Block) => void;
+  onMenu: (event: MouseEvent, block: Block) => void;
+}
+
+interface LanguageSwitchProps {
+  label: string;
+  value: Language;
+  onChange: (language: Language) => void;
+}
+
+export function LanguageSwitch({
+  label,
+  value,
+  onChange,
+}: LanguageSwitchProps) {
+  return (
+    <div className="ab-segments" role="group" aria-label={label}>
+      {languages.map((language) => (
+        <button
+          key={language}
+          type="button"
+          aria-pressed={language === value}
+          onClick={() => {
+            onChange(language);
+          }}
+        >
+          {languageNames[language]}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function groupIn(groups: readonly Group[], wanted: Group): Group {
+  return groups.includes(wanted) ? wanted : (groups[0] ?? wanted);
+}
+
+function asksForPauses(text: string): boolean {
+  const wanted = folded(text);
+  return wanted.length >= shortestPauseSearch && "pauses".startsWith(wanted);
+}
+
+function searched(text: string, voice: string | null, language: Language) {
+  const words = text.trim().split(/\s+/);
+  const starts = new Set([
+    0,
+    words.length - 3,
+    words.length - 2,
+    words.length - 1,
+  ]);
+  for (const start of starts) {
+    if (start < 0) {
+      continue;
+    }
+    const wanted = words.slice(start).join(" ");
+    const found = findClips({ text: wanted, voice, language, group: null });
+    if (found.length > 0) {
+      return { wanted, found };
+    }
+  }
+  return { wanted: words.at(-1) ?? "", found: [] };
+}
+
+export const BlockBox = memo(function BlockBox({
+  ref,
+  text,
+  language,
+  sounds,
+  onPress,
+  onHear,
+  onAdd,
+  onMenu,
+}: BlockBoxProps) {
+  const [chosenGroup, setGroup] = useState<Category>("phrases");
+  const [voice, setVoice] = useState<string | null>(null);
+  const groups = groupsOf(voice);
+  const group =
+    chosenGroup === "pause" ? chosenGroup : groupIn(groups, chosenGroup);
+  const [browsedPast, setBrowsedPast] = useState("");
+  if (browsedPast !== "" && browsedPast !== text) {
+    setBrowsedPast("");
+  }
+  const [extra, setExtra] = useState({ text, language, pages: 1 });
+  const isSame = extra.text === text && extra.language === language;
+  const shown = shownAtOnce * (isSame ? extra.pages : 1);
+  const isSearching = text.trim() !== "" && text !== browsedPast;
+  const { wanted, found } = useMemo(
+    () =>
+      isSearching
+        ? searched(text, voice, language)
+        : {
+            wanted: "",
+            found:
+              chosenGroup === "pause"
+                ? []
+                : findClips({
+                    text: "",
+                    voice,
+                    language,
+                    group: groupIn(groupsOf(voice), chosenGroup),
+                  }),
+          },
+    [isSearching, text, voice, language, chosenGroup],
+  );
+  const isListingPauses = isSearching ? asksForPauses(text) : group === "pause";
+  const stock = useMemo(
+    () => [
+      ...(isListingPauses ? pauses : []),
+      ...found.slice(0, shown).map((clip) => blockOf(clip)),
+    ],
+    [isListingPauses, found, shown],
+  );
+  const total = found.length + (isListingPauses ? pauses.length : 0);
+  const count = isSearching
+    ? `${counted(total, "block")} for "${wanted}"`
+    : `${String(total)} blocks`;
+  const choose = (next: Category) => {
+    setGroup(next);
+    setBrowsedPast(text);
+    setExtra({ text, language, pages: 1 });
+  };
+  const categoryButton = (name: Category, label: string) => {
+    const isChosen = !isSearching && name === group;
+    const paint = paints[name];
+    return (
+      <button
+        key={name}
+        type="button"
+        aria-pressed={isChosen}
+        style={
+          isChosen
+            ? {
+                backgroundColor: paint,
+                borderColor: paint,
+                color: darkTextOn.has(name) ? darkText : "#fff",
+              }
+            : undefined
+        }
+        onClick={() => {
+          choose(name);
+        }}
+      >
+        <i style={{ backgroundColor: paint }} />
+        {label}
+      </button>
+    );
+  };
+
+  return (
+    <aside className="ab-box" ref={ref} aria-label="Blocks">
+      <div className="ab-box-top">
+        <label className="ab-voice">
+          <span>Voice</span>
+          <select
+            value={voice ?? ""}
+            onChange={(event) => {
+              const next =
+                event.target.value === "" ? null : event.target.value;
+              setVoice(next);
+              setGroup(largestGroupOf(next));
+              setExtra({ text, language, pages: 1 });
+            }}
+          >
+            <option value="">Station announcements</option>
+            {voices.map(({ id, name }) => (
+              <option key={id} value={id}>
+                {name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <div className="ab-categories" role="group" aria-label="Categories">
+          {groups.map((name) => categoryButton(name, groupNames[name]))}
+          {categoryButton("pause", "Pauses")}
+        </div>
+      </div>
+      <p className="ab-count">{count}</p>
+      <ul className="ab-stock">
+        {stock.map((block) => (
+          <li key={block.kind === "clip" ? block.key : block.id}>
+            <BlockView
+              block={block}
+              widest={widestStockBlock}
+              sound={soundOf(block, sounds)}
+              onPress={onPress}
+              onActivate={onHear}
+              onAdd={onAdd}
+              onMenu={onMenu}
+            />
+          </li>
+        ))}
+        {total === 0 && (
+          <li className="ab-none">
+            {isSearching
+              ? "No recording contains this. Try a shorter word or another voice."
+              : `This voice says nothing here in ${languageNames[language]}.`}
+          </li>
+        )}
+        {found.length > shown && (
+          <li>
+            <button
+              type="button"
+              className="ab-button"
+              onClick={() => {
+                setExtra({
+                  text,
+                  language,
+                  pages: shown / shownAtOnce + 1,
+                });
+              }}
+            >
+              Show more
+            </button>
+          </li>
+        )}
+      </ul>
+    </aside>
+  );
+});

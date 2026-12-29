@@ -1,0 +1,31 @@
+name: station-announcer
+
+services:
+  website:
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile
+      target: website
+    restart: unless-stopped
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    read_only: true
+    tmpfs: [/data, /config, /tmp]
+    ports:
+      - "${LISTEN:-127.0.0.1:8090}:8080"
+    volumes:
+      - ${RECORDINGS_DIR:-./recordings}:/srv/recordings:ro
+    depends_on: [live-trains]
+
+  live-trains:
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile
+      target: live-trains
+    restart: unless-stopped
+    init: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    environment:
+      LIVE_TRAINS_SOURCE: ${LIVE_TRAINS_SOURCE:-https://dbf.finalrewind.org}

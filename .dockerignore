@@ -1,0 +1,11 @@
+*
+!package.json
+!package-lock.json
+!index.html
+!vite.config.ts
+!src
+!shared
+!server
+!public
+!deploy/Caddyfile
+**/.DS_Store

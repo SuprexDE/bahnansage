@@ -1,0 +1,323 @@
+import { memo, type MouseEvent, type PointerEvent } from "react";
+import { createPortal } from "react-dom";
+import { BlockView } from "./BlockView";
+import { outline } from "./shape";
+import { speakersOf } from "./speakers";
+import { soundOf } from "./sounds";
+import { languages, type Language, type Tone } from "./catalogue";
+import { Icon } from "./glyphs";
+import { Helper } from "./Helper";
+import { StartPanel, type StartActions } from "./StartPanel";
+import {
+  blockHeight,
+  placedChain,
+  sizeOf,
+  textOf,
+  type PlacedBlock,
+  type PlacedChain,
+} from "./layout";
+import { languageCodes, languageNames } from "./looks";
+import type { Block, Chain, ClipBlock } from "./model";
+import type { PlayerState } from "./player";
+import type { Drag } from "./useBlockDrag";
+import type { DropZones } from "./zones";
+
+const widestDragRow = 520;
+
+export interface AreaActions {
+  pressBlock: (event: PointerEvent<HTMLElement>, block: Block) => void;
+  pressChain: (event: PointerEvent<HTMLElement>, chain: Chain) => void;
+  activate: (event: MouseEvent, block: Block) => void;
+  menu: (event: MouseEvent, block: Block) => void;
+  tone: (block: Block, tone: Tone) => void;
+  play: (chain: Chain) => void;
+  translate: (chain: Chain, to: Language) => void;
+  clearSelection: () => void;
+  playFrom: (block: Block) => void;
+  swap: (block: ClipBlock) => void;
+  acceptGhost: () => void;
+  chainMenu: (event: MouseEvent, chain: Chain) => void;
+  removeChain: (chain: Chain) => void;
+  areaMenu: (event: MouseEvent) => void;
+}
+
+interface BuildingAreaProps {
+  zones: DropZones;
+  chains: readonly Chain[];
+  placed: readonly PlacedChain[];
+  drag: Drag | null;
+  selectedBlock: string | null;
+  marked: ReadonlySet<string>;
+  selectedChain: string | null;
+  player: PlayerState;
+  played: ReadonlySet<string>;
+  isHelperHidden: boolean;
+  ghosts: readonly PlacedBlock[];
+  start: StartActions;
+  actions: AreaActions;
+}
+
+function opensAfter(block: Block | undefined): boolean {
+  return block?.kind !== "clip" || block.tone === "hoch";
+}
+
+function ChainHead({
+  placed,
+  isSelected,
+  actions,
+}: {
+  placed: PlacedChain;
+  isSelected: boolean;
+  actions: AreaActions;
+}) {
+  const { chain, x, y } = placed;
+  const name = languageNames[chain.language];
+  const speakers = speakersOf(chain.blocks).length;
+  return (
+    <div
+      className={isSelected ? "ab-head ab-selected" : "ab-head"}
+      style={{ left: x, top: y }}
+      title="Drag to move the whole announcement"
+      onContextMenu={(event) => {
+        actions.chainMenu(event, chain);
+      }}
+      onPointerDown={(event) => {
+        if (
+          event.target instanceof Element &&
+          event.target.closest("button") === null
+        ) {
+          actions.pressChain(event, chain);
+        }
+      }}
+    >
+      <button
+        type="button"
+        aria-label={`Play the ${name} announcement`}
+        onClick={() => {
+          actions.play(chain);
+        }}
+      >
+        <Icon name="play" size={15} />
+        Play
+      </button>
+      <b>{name}</b>
+      <span>{`${String(chain.blocks.length)} blocks`}</span>
+      {speakers > 1 && (
+        <span title="Right-click to separate the speakers">
+          {`${String(speakers)} speakers`}
+        </span>
+      )}
+      {languages
+        .filter((language) => language !== chain.language)
+        .map((language) => (
+          <button
+            key={language}
+            type="button"
+            aria-label={`Translate to ${languageNames[language]}`}
+            title={`Add this announcement in ${languageNames[language]} below`}
+            onClick={() => {
+              actions.translate(chain, language);
+            }}
+          >
+            <span className="ab-long">Translate to </span>
+            {languageCodes[language]}
+          </button>
+        ))}
+      <button
+        type="button"
+        className="ab-head-delete"
+        aria-label={`Delete the ${name} announcement`}
+        title="Delete the whole announcement"
+        onClick={() => {
+          actions.removeChain(chain);
+        }}
+      >
+        ×
+      </button>
+    </div>
+  );
+}
+
+function isOnEmptyArea({ target }: { target: EventTarget }): boolean {
+  return (
+    target instanceof Element && target.closest(".ab-block, .ab-head") === null
+  );
+}
+
+interface FloatingProps {
+  drag: Drag;
+  player: PlayerState;
+  zones: DropZones;
+}
+
+function Floating({ drag, player, zones }: FloatingProps) {
+  const { blocks } = placedChain(
+    {
+      id: "floating",
+      language: drag.language,
+      x: 0,
+      y: 0,
+      blocks: drag.carried,
+    },
+    widestDragRow,
+  );
+  const [first] = blocks;
+  if (first === undefined) {
+    return null;
+  }
+  return createPortal(
+    <div
+      className="ab-floating"
+      ref={zones.attach("floating")}
+      style={{ left: drag.left, top: drag.top }}
+      aria-hidden="true"
+    >
+      {blocks.map(({ block, x, y }, index) => (
+        <BlockView
+          key={block.id}
+          block={block}
+          hasNotch={opensAfter(drag.carried[index - 1])}
+          left={x - first.x}
+          top={y - first.y}
+          sound={soundOf(block, player.sounds)}
+        />
+      ))}
+    </div>,
+    document.body,
+  );
+}
+
+function GhostBlocks({
+  ghosts,
+  onAccept,
+}: {
+  ghosts: readonly PlacedBlock[];
+  onAccept: () => void;
+}) {
+  const words = ghosts.map(({ block }) => textOf(block)).join(" ");
+  return (
+    <div
+      className="ab-suggested"
+      title={`Add "${words}"`}
+      onClick={onAccept}
+      aria-hidden="true"
+    >
+      {ghosts.map(({ block, x, y }) => (
+        <BlockView key={block.id} block={block} left={x} top={y} />
+      ))}
+      {ghosts.slice(-1).map(({ x, y, width }) => (
+        <kbd key="hint" style={{ left: x + width - 34, top: y - 8 }}>
+          Tab
+        </kbd>
+      ))}
+    </div>
+  );
+}
+
+export const BuildingArea = memo(function BuildingArea({
+  zones,
+  chains,
+  placed,
+  drag,
+  selectedBlock,
+  marked,
+  selectedChain,
+  player,
+  played,
+  isHelperHidden,
+  ghosts,
+  start,
+  actions,
+}: BuildingAreaProps) {
+  const bottom = placed.reduce(
+    (most, chain) => Math.max(most, chain.bottom),
+    0,
+  );
+  const target = drag?.target;
+  const ghost = drag?.carried[0];
+  return (
+    <div className="ab-stage">
+      <div
+        className="ab-surface"
+        ref={zones.attach("board")}
+        role="group"
+        aria-label="Building area"
+        onContextMenu={(event) => {
+          if (isOnEmptyArea(event)) {
+            actions.areaMenu(event);
+          }
+        }}
+        onPointerDown={(event) => {
+          if (isOnEmptyArea(event)) {
+            actions.clearSelection();
+          }
+        }}
+      >
+        <div
+          className="ab-world"
+          ref={zones.attach("world")}
+          style={{ height: bottom + 140 }}
+        >
+          {placed.length === 0 && <StartPanel {...start} />}
+          {placed.map((chain) => (
+            <div key={chain.chain.id}>
+              {chain.blocks.length > 1 && (
+                <ChainHead
+                  placed={chain}
+                  isSelected={chain.chain.id === selectedChain}
+                  actions={actions}
+                />
+              )}
+              {chain.blocks.map(({ block, x, y }, index) => (
+                <BlockView
+                  key={block.id}
+                  block={block}
+                  hasNotch={opensAfter(chain.chain.blocks[index - 1])}
+                  left={x}
+                  top={y}
+                  sound={soundOf(block, player.sounds)}
+                  isSelected={
+                    marked.size === 0
+                      ? block.id === selectedBlock
+                      : marked.has(block.id)
+                  }
+                  isPlaying={block.id === player.playing}
+                  isPlayed={played.has(block.id)}
+                  onPress={actions.pressBlock}
+                  onActivate={actions.activate}
+                  onMenu={actions.menu}
+                  onTone={actions.tone}
+                  onDouble={actions.playFrom}
+                  onSwap={actions.swap}
+                />
+              ))}
+            </div>
+          ))}
+          {ghosts.length > 0 && (
+            <GhostBlocks ghosts={ghosts} onAccept={actions.acceptGhost} />
+          )}
+          {target?.type === "snap" && ghost !== undefined && (
+            <svg
+              className="ab-ghost"
+              style={{ left: target.x, top: target.y }}
+              width={sizeOf(ghost).width + 12}
+              height={blockHeight}
+              aria-hidden="true"
+            >
+              <path d={outline(sizeOf(ghost).width, true, opensAfter(ghost))} />
+            </svg>
+          )}
+        </div>
+      </div>
+      <Helper chains={chains} isHidden={isHelperHidden} />
+      <div
+        className={target?.type === "bin" ? "ab-bin ab-hot" : "ab-bin"}
+        ref={zones.attach("bin")}
+      >
+        <Icon name="bin" size={26} />
+        <span>Delete</span>
+      </div>
+      {drag !== null && <Floating drag={drag} player={player} zones={zones} />}
+    </div>
+  );
+});

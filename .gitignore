@@ -1,0 +1,9 @@
+node_modules/
+dist/
+recordings/
+.env
+.idea/
+.DS_Store
+*.iml
+*.wav
+*.mp3
