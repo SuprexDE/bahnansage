@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import type { LiveTrain } from "../../../shared/liveTrains";
 import { openContextMenu } from "../../ui/openMenu";
-import { LanguageSwitch } from "../BlockBox";
-import { SplitFlapBoard } from "../board/SplitFlapBoard";
+import { LanguageSwitch } from "../LanguageSwitch";
+import { Timetable } from "../board/Timetable";
 import { clipAt, shortNames, type Language } from "../catalogue";
 import type { Block } from "../model";
 import type { AnnouncementPlayer, PlayerState } from "../player";
@@ -42,20 +42,16 @@ interface LiveViewProps {
   player: AnnouncementPlayer;
   state: PlayerState;
   language: Language;
-  isFolded: boolean;
   onLanguage: (language: Language) => void;
   onEdit: (blocks: Block[]) => void;
-  onFold: () => void;
 }
 
 export function LiveView({
   player,
   state,
   language,
-  isFolded,
   onLanguage,
   onEdit,
-  onFold,
 }: LiveViewProps) {
   const [station, setStation] = useState(firstStation);
   const [withNews, setWithNews] = useState(false);
@@ -195,14 +191,10 @@ export function LiveView({
           Announce by itself
         </button>
       </div>
-      <SplitFlapBoard
+      <Timetable
         blocks={spoken.blocks}
         language={spoken.language}
         playing={state.playing}
-        isOnAir={state.isPlaying}
-        level={player.level}
-        isFolded={isFolded}
-        onFold={onFold}
       />
       <SoundProblem player={player} state={state} />
       {waiting !== null && (

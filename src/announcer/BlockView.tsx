@@ -1,8 +1,7 @@
 import { memo, type MouseEvent, type PointerEvent } from "react";
-import { BlockShape } from "./BlockShape";
 import { clipWith, type Tone } from "./catalogue";
 import { sizeOf, textOf } from "./layout";
-import { counted, darkTextOn, languageCodes, languageNames } from "./looks";
+import { counted, kindNames, languageNames, type Kind } from "./looks";
 import type { Block, ClipBlock } from "./model";
 import type { SoundState } from "./player";
 import { isSwappable } from "./swappable";
@@ -16,8 +15,7 @@ const soundNotes: Record<SoundState, string> = {
 
 interface BlockViewProps {
   block: Block;
-  hasNotch?: boolean;
-  widest?: number;
+  isListed?: boolean;
   left?: number;
   top?: number;
   sound?: SoundState | undefined;
@@ -33,11 +31,19 @@ interface BlockViewProps {
   onTone?: (block: Block, tone: Tone) => void;
 }
 
-function describe(block: Block, sound: SoundState | undefined) {
+interface Description {
+  kind: Kind;
+  caption: string;
+  label: string;
+  title: string;
+  hasTones: boolean;
+}
+
+function describe(block: Block, sound: SoundState | undefined): Description {
   if (block.kind === "word") {
     return {
-      paint: "word" as const,
-      badge: "?",
+      kind: "word",
+      caption: kindNames.word,
       label: `${block.word}, not recorded`,
       title: `"${block.word}" was never recorded. Click for similar blocks.`,
       hasTones: false,
@@ -46,29 +52,29 @@ function describe(block: Block, sound: SoundState | undefined) {
   if (block.kind === "pause") {
     const length = counted(block.seconds, "second");
     return {
-      paint: "pause" as const,
-      badge: "PAUSE",
+      kind: "pause",
+      caption: kindNames.pause,
       label: `Pause of ${length}`,
       title: `Silence for ${length}`,
       hasTones: false,
     };
   }
   const clip = clipWith(block.key);
+  const kind = clip?.group ?? "word";
   const language = clip?.language ?? null;
   const note = sound === undefined ? "" : soundNotes[sound];
-  const tone =
-    clip?.hasTones === true
-      ? block.tone === "hoch"
-        ? "rising"
-        : "falling"
-      : "";
-  const spoken = language === null ? "" : languageNames[language];
+  const hasTones = clip?.hasTones === true;
+  const tone = block.tone === "hoch" ? "rising" : "falling";
   return {
-    paint: clip?.group ?? ("word" as const),
-    badge:
-      clip?.voice?.badge ??
-      (language === null ? "GONG" : languageCodes[language]),
-    label: [textOf(block), spoken, clip?.voice?.name, tone, note]
+    kind,
+    caption: clip?.voice?.badge ?? kindNames[kind],
+    label: [
+      textOf(block),
+      language === null ? "" : languageNames[language],
+      clip?.voice?.name,
+      hasTones ? tone : "",
+      note,
+    ]
       .filter(Boolean)
       .join(", "),
     title: [
@@ -79,14 +85,13 @@ function describe(block: Block, sound: SoundState | undefined) {
     ]
       .filter(Boolean)
       .join("\n"),
-    hasTones: clip?.hasTones === true,
+    hasTones,
   };
 }
 
 export const BlockView = memo(function BlockView({
   block,
-  hasNotch = true,
-  widest,
+  isListed = false,
   left,
   top,
   sound,
@@ -101,12 +106,17 @@ export const BlockView = memo(function BlockView({
   onMenu,
   onTone,
 }: BlockViewProps) {
-  const { width, labelWidth, isSmall } = sizeOf(block, widest);
-  const { paint, badge, label, title, hasTones } = describe(block, sound);
+  const { width, isLong } = sizeOf(block);
+  const { kind, caption, label, title, hasTones } = describe(block, sound);
   const tone = block.kind === "clip" ? block.tone : "hoch";
+  const isSilent =
+    block.kind === "word" || sound === "missing" || sound === "offline";
   const classes = [
     "ab-block",
-    darkTextOn.has(paint) && "ab-dark",
+    kind === "trains" && "ab-red",
+    isListed && "ab-listed",
+    isLong && !isListed && "ab-small",
+    isSilent && "ab-silent",
     isSelected && "ab-selected",
     isPlaying && "ab-playing",
     isPlayed && "ab-played",
@@ -117,27 +127,16 @@ export const BlockView = memo(function BlockView({
   return (
     <div
       className={classes}
-      style={{ width, left, top }}
+      style={isListed ? undefined : { width, left, top }}
       data-block-id={block.id}
     >
-      <BlockShape
-        width={width}
-        hasNotch={hasNotch}
-        isOpen={tone === "hoch"}
-        paint={paint}
-        isHollow={
-          block.kind === "word" || sound === "missing" || sound === "offline"
-        }
-      />
-      <span className="ab-badge" aria-hidden="true">
-        {badge}
-      </span>
-      <span
-        className={isSmall ? "ab-label ab-small" : "ab-label"}
-        style={{ left: hasNotch ? 13 : 11, width: labelWidth }}
-        aria-hidden="true"
-      >
-        <span>{textOf(block)}</span>
+      {!isListed && (
+        <span className="ab-caption" aria-hidden="true">
+          {caption}
+        </span>
+      )}
+      <span className="ab-label" aria-hidden="true">
+        {textOf(block)}
       </span>
       <button
         type="button"
@@ -160,14 +159,13 @@ export const BlockView = memo(function BlockView({
         <button
           type="button"
           className="ab-swap-button"
-          style={{ left: width - 24 }}
           title="Swap for another one"
           aria-label={`Swap ${textOf(block)}`}
           onClick={() => {
             onSwap(block);
           }}
         >
-          <svg width="8" height="5" viewBox="0 0 8 5" aria-hidden="true">
+          <svg width="10" height="7" viewBox="0 0 8 5" aria-hidden="true">
             <path d="M0 0h8L4 5z" fill="currentColor" />
           </svg>
         </button>
@@ -176,7 +174,6 @@ export const BlockView = memo(function BlockView({
         <button
           type="button"
           className="ab-tone"
-          style={{ left: width - 24 }}
           title={
             tone === "hoch"
               ? "The sentence goes on. Click to end it here."
@@ -187,7 +184,7 @@ export const BlockView = memo(function BlockView({
             onTone(block, tone === "hoch" ? "tief" : "hoch");
           }}
         >
-          <svg width="9" height="9" viewBox="0 0 10 10" aria-hidden="true">
+          <svg width="11" height="11" viewBox="0 0 10 10" aria-hidden="true">
             <path
               d={
                 tone === "hoch"

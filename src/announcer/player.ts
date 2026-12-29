@@ -22,7 +22,6 @@ import { timingOf, type Heard } from "./timing";
 
 const leadSeconds = 0.05;
 const keptSounds = 300;
-const levelBoost = 3;
 const silenceRate = 8000;
 const retryAfterMs = 10_000;
 
@@ -116,7 +115,7 @@ export class AnnouncementPlayer {
   #prepared: ReadonlySet<string> = new Set();
   #played: ReadonlySet<string> = new Set();
   #context: AudioContext | null = null;
-  #voice: AnalyserNode | null = null;
+  #voice: GainNode | null = null;
   #acoustics: Acoustics | null = null;
   #sound: SoundSettings = { place: "recording", hasBackground: false };
   #isStationOpen = false;
@@ -300,16 +299,6 @@ export class AnnouncementPlayer {
     }
   }
 
-  level = (): number => {
-    if (this.#run === null || this.#voice === null) {
-      return 0;
-    }
-    const samples = new Float32Array(this.#voice.fftSize);
-    this.#voice.getFloatTimeDomainData(samples);
-    const power = samples.reduce((sum, sample) => sum + sample * sample, 0);
-    return Math.min(1, levelBoost * Math.sqrt(power / samples.length));
-  };
-
   close(): void {
     if (this.#isClosed) {
       return;
@@ -405,16 +394,15 @@ export class AnnouncementPlayer {
     );
   }
 
-  #voiceOf(context: AudioContext): AnalyserNode {
+  #voiceOf(context: AudioContext): GainNode {
     if (this.#voice === null) {
-      this.#voice = context.createAnalyser();
-      this.#voice.fftSize = 1024;
+      this.#voice = context.createGain();
       this.#enterPlace(context, this.#voice);
     }
     return this.#voice;
   }
 
-  #enterPlace(context: AudioContext, voice: AnalyserNode): void {
+  #enterPlace(context: AudioContext, voice: GainNode): void {
     voice.disconnect();
     this.#acoustics?.output.disconnect();
     this.#acoustics = acousticsOf(context, this.#sound.place);

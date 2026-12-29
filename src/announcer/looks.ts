@@ -1,28 +1,20 @@
 import type { Group, Language } from "./catalogue";
 
-export type Paint = Group | "word" | "pause";
+export type Kind = Group | "word" | "pause";
 
-export const paints: Record<Paint, string> = {
-  phrases: "#1f5fb8",
-  stations: "#b83420",
-  trains: "#6c3fb4",
-  numbers: "#2b7a2b",
-  times: "#0b7377",
-  delays: "#b04f00",
-  reasons: "#a12a6b",
-  notices: "#f2c618",
-  gongs: "#d3ad5a",
-  word: "#c3c9d0",
-  pause: "#56657f",
+export const kindNames: Record<Kind, string> = {
+  phrases: "Phrase",
+  stations: "Station",
+  trains: "Train",
+  numbers: "Number",
+  times: "Time",
+  delays: "Delay",
+  reasons: "Reason",
+  notices: "Notice",
+  gongs: "Gong",
+  word: "Not recorded",
+  pause: "Pause",
 };
-
-export const darkText = "#1c1a12";
-
-export const darkTextOn: ReadonlySet<Paint> = new Set([
-  "notices",
-  "gongs",
-  "word",
-]);
 
 export const groupNames: Record<Group, string> = {
   phrases: "Phrases",
@@ -44,12 +36,6 @@ export const languageNames: Record<Language, string> = {
   dt: "German",
   en: "English",
   fr: "French",
-};
-
-export const languageCodes: Record<Language, string> = {
-  dt: "DE",
-  en: "EN",
-  fr: "FR",
 };
 
 export const sentenceExamples: Record<Language, string> = {
