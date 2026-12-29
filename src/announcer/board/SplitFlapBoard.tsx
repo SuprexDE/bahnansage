@@ -11,7 +11,7 @@ import {
 import { boardWords } from "./boardWords";
 import { FlapRow } from "./FlapRow";
 import { useReducedMotion } from "./useReducedMotion";
-import { VuMeter } from "./VuMeter";
+import { WallSpeaker } from "./WallSpeaker";
 import "./board.css";
 
 const rows: BoardField[][] = [
@@ -115,7 +115,7 @@ export const SplitFlapBoard = memo(function SplitFlapBoard({
           >
             ON AIR
           </span>
-          {!isFolded && <VuMeter isOnAir={isOnAir} level={level} />}
+          {!isFolded && <WallSpeaker isOnAir={isOnAir} level={level} />}
         </div>
         <button
           type="button"

@@ -208,43 +208,47 @@
   text-shadow: 0 0 6px #fff;
 }
 
-.ansage-board-vu {
-  width: 76px;
-  height: 46px;
+.ansage-board-speaker {
+  width: 84px;
+  height: 52px;
+  margin: -3px 0;
+  overflow: visible;
 }
 
-.ansage-board-vu rect {
-  fill: #f1e4bb;
-  stroke: #000;
-  stroke-width: 2;
-}
-
-.ansage-board-vu path {
+.ansage-board-waves path {
   fill: none;
-  stroke: #2b2413;
+  stroke: #ffd25a;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+}
+
+.ansage-board-arm {
+  fill: none;
+  stroke: #8d97a5;
+  stroke-width: 5;
+}
+
+.ansage-board-plate {
+  fill: #6b7584;
+  stroke: #000;
   stroke-width: 1.2;
 }
 
-.ansage-board-vu .ansage-board-loud {
-  stroke: #b3180a;
-  stroke-width: 3;
+.ansage-board-screws {
+  stroke: #1d222a;
+  stroke-width: 2.6;
+  stroke-linecap: round;
 }
 
-.ansage-board-vu .ansage-board-hub {
-  fill: #15181e;
-  stroke: none;
-}
-
-.ansage-board-vu text {
-  fill: #2b2413;
-  font-size: 9px;
-  font-weight: 700;
-  text-anchor: middle;
-}
-
-.ansage-board-vu line {
-  stroke: #a01205;
+.ansage-board-metal {
+  fill: url("#ansage-horn");
+  stroke: #000;
   stroke-width: 1.4;
+  stroke-linejoin: round;
+}
+
+.ansage-board-throat {
+  fill: #20262f;
 }
 
 .ansage-board-fold {
@@ -349,7 +353,7 @@
   }
 
   .ansage-board-row:last-child,
-  .ansage-board-vu {
+  .ansage-board-speaker {
     display: none;
   }
 

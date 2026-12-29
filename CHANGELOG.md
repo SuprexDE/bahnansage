@@ -1,5 +1,9 @@
 # Changes
 
+## Unreleased
+
+- A loudspeaker on the wall talks along on the board, in place of the VU meter
+
 ## 1.1.0
 
 - The recordings of the male train voice are one voice in the list, and each text is only offered once
