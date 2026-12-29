@@ -1,8 +1,7 @@
 .ab-window .ab-suggestion-space {
   flex: none;
   box-sizing: border-box;
-  height: 63px;
-  border-bottom: 1px solid #b4cbe0;
+  border-top: 1px solid #b4cbe0;
   background: linear-gradient(#f9fcff, #e4eef8);
 }
 
@@ -61,10 +60,6 @@
 }
 
 @container ab (max-width: 640px) {
-  .ab-window .ab-suggestion-space {
-    height: 35px;
-  }
-
   .ab-window .ab-suggestions .ab-suggested-sentences {
     display: none;
   }

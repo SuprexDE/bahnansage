@@ -77,11 +77,11 @@ const tips: readonly Tip[] = [
     fits: hasAnnouncement,
   },
   {
-    text: "International passengers? The bar above an announcement also translates it.",
+    text: "International passengers? The flags above an announcement translate it.",
     fits: hasAnnouncement,
   },
   {
-    text: "Too many announcements at once? Tidy up lines them all up. If only it worked for timetables.",
+    text: "Too many announcements at once? Right-click the empty area and choose Tidy up. If only it worked for timetables.",
     fits: (chains) => chains.length > 2,
   },
   {

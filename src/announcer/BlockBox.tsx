@@ -219,6 +219,7 @@ export const BlockBox = memo(function BlockBox({
             <BlockView
               block={block}
               widest={widestStockBlock}
+              shownLanguage={language}
               sound={soundOf(block, sounds)}
               onPress={onPress}
               onActivate={onHear}

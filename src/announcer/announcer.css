@@ -97,6 +97,10 @@
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
 }
 
+.ab-commands > div > :is(.ab-command-play, .ab-command-stop) {
+  min-width: 66px;
+}
+
 .ab-commands > div > button:hover:not(:disabled) {
   border-color: rgba(255, 255, 255, 0.55);
   background: linear-gradient(
@@ -551,6 +555,10 @@
   line-height: 12px;
 }
 
+.ab-plain .ab-label {
+  top: 10px;
+}
+
 .ab-dark .ab-label {
   color: #2b1d00;
   text-shadow: 0 1px 0 rgba(255, 255, 255, 0.55);
@@ -572,6 +580,11 @@
 .ab-segments .ab-flag,
 .ab-head .ab-flag {
   border-color: #555;
+}
+
+.ab-head .ab-translate .ab-flag {
+  width: 20px;
+  height: 13px;
 }
 
 .ab-flag-dt {

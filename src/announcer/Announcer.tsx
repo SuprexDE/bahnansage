@@ -156,14 +156,11 @@ export function Announcer() {
     player.stop();
     setQueue([]);
   };
-  const playAll = (announcements: readonly (readonly Block[])[]) => {
-    setQueue(announcements.flat());
-    player.play(...announcements).catch(() => {
+  const play = (blocks: readonly Block[]) => {
+    setQueue(blocks);
+    player.play(blocks).catch(() => {
       setMessage("The announcement could not be played.");
     });
-  };
-  const play = (blocks: readonly Block[]) => {
-    playAll([blocks]);
   };
   const commit = (next: readonly Chain[]) => {
     if (next === chains) {
@@ -607,6 +604,10 @@ export function Announcer() {
     area.width,
     drag !== null || refusedAfter === suggestedAfter,
   );
+  const isGhostInPlace = ghosts.length > 0 || drag !== null;
+  const hasMoreSuggestions = isGhostInPlace
+    ? suggestions.some((suggestion) => suggestion !== nextPiece)
+    : suggestions.length > 0;
   const acceptGhost = () => {
     if (nextPiece !== undefined) {
       focusNext.current = addSuggestion(nextPiece.blocks);
@@ -615,7 +616,7 @@ export function Announcer() {
   useAreaKeys(root, {
     isLocked: isLive || dialog !== null || drag !== null || swapping !== null,
     escape,
-    togglePlay: state.isPlaying ? stop : playSelected,
+    togglePlay: isAudible ? stop : playSelected,
     acceptGhost: (focused) => {
       const last = suggestedAfter.at(-1)?.id;
       const isAtEnd = last !== undefined && (focused ?? selectedBlock) === last;
@@ -793,12 +794,6 @@ export function Announcer() {
           setMessage("Everything cleared. Undo brings it back.");
         },
     play: selectedChain === null ? null : playSelected,
-    playAll:
-      joined.length === 0
-        ? null
-        : () => {
-            playAll(joined.map(({ blocks }) => blocks));
-          },
     stop: isAudible ? stop : null,
     random,
     templates: () => {
@@ -870,13 +865,6 @@ export function Announcer() {
               onFold={fold}
             />
             <SoundProblem player={player} state={state} />
-            <div className="ab-suggestion-space">
-              <SuggestionBar
-                isStart={suggestedAfter.length === 0}
-                suggestions={suggestions}
-                onAdd={box.addSuggestion}
-              />
-            </div>
             <BuildingArea
               zones={zones}
               chains={chains}
@@ -892,6 +880,15 @@ export function Announcer() {
               start={start}
               actions={actions}
             />
+            {hasMoreSuggestions && (
+              <div className="ab-suggestion-space">
+                <SuggestionBar
+                  isStart={suggestedAfter.length === 0}
+                  suggestions={suggestions}
+                  onAdd={box.addSuggestion}
+                />
+              </div>
+            )}
           </div>
         </div>
         <div className="ab-status" hidden={isLive}>

@@ -17,7 +17,7 @@ import {
   type PlacedBlock,
   type PlacedChain,
 } from "./layout";
-import { languageCodes, languageNames } from "./looks";
+import { languageNames } from "./looks";
 import type { Block, Chain, ClipBlock } from "./model";
 import type { PlayerState } from "./player";
 import type { Drag } from "./useBlockDrag";
@@ -115,14 +115,14 @@ function ChainHead({
           <button
             key={language}
             type="button"
+            className="ab-translate"
             aria-label={`Translate to ${languageNames[language]}`}
             title={`Add this announcement in ${languageNames[language]} below`}
             onClick={() => {
               actions.translate(chain, language);
             }}
           >
-            <span className="ab-long">Translate to </span>
-            {languageCodes[language]}
+            <Flag language={language} />
           </button>
         ))}
       <button
@@ -134,7 +134,7 @@ function ChainHead({
           actions.removeChain(chain);
         }}
       >
-        ×
+        <Icon name="bin" size={15} />
       </button>
     </div>
   );
@@ -179,6 +179,7 @@ function Floating({ drag, player, zones }: FloatingProps) {
           key={block.id}
           block={block}
           hasNotch={opensAfter(drag.carried[index - 1])}
+          shownLanguage={drag.carried.length > 1 ? drag.language : null}
           left={x - first.x}
           top={y - first.y}
           sound={soundOf(block, player.sounds)}
@@ -191,9 +192,11 @@ function Floating({ drag, player, zones }: FloatingProps) {
 
 function GhostBlocks({
   ghosts,
+  language,
   onAccept,
 }: {
   ghosts: readonly PlacedBlock[];
+  language: Language | null;
   onAccept: () => void;
 }) {
   const words = ghosts.map(({ block }) => textOf(block)).join(" ");
@@ -205,7 +208,13 @@ function GhostBlocks({
       aria-hidden="true"
     >
       {ghosts.map(({ block, x, y }) => (
-        <BlockView key={block.id} block={block} left={x} top={y} />
+        <BlockView
+          key={block.id}
+          block={block}
+          shownLanguage={language}
+          left={x}
+          top={y}
+        />
       ))}
       {ghosts.slice(-1).map(({ x, y, width }) => (
         <kbd key="hint" style={{ left: x + width - 34, top: y - 9 }}>
@@ -275,6 +284,9 @@ export const BuildingArea = memo(function BuildingArea({
                   key={block.id}
                   block={block}
                   hasNotch={opensAfter(chain.chain.blocks[index - 1])}
+                  shownLanguage={
+                    chain.blocks.length > 1 ? chain.chain.language : null
+                  }
                   left={x}
                   top={y}
                   sound={soundOf(block, player.sounds)}
@@ -296,7 +308,13 @@ export const BuildingArea = memo(function BuildingArea({
             </div>
           ))}
           {ghosts.length > 0 && (
-            <GhostBlocks ghosts={ghosts} onAccept={actions.acceptGhost} />
+            <GhostBlocks
+              ghosts={ghosts}
+              language={
+                chains.find(({ id }) => id === selectedChain)?.language ?? null
+              }
+              onAccept={actions.acceptGhost}
+            />
           )}
           {target?.type === "snap" && ghost !== undefined && (
             <svg

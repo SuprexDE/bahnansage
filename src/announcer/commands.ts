@@ -6,7 +6,6 @@ const commands = {
   export: { icon: "export", label: "Export as WAV" },
   clear: { icon: "clear", label: "Clear" },
   play: { icon: "play", label: "Play" },
-  playAll: { icon: "play", label: "Play all" },
   stop: { icon: "stop", label: "Stop" },
   random: { icon: "random", label: "Random" },
   templates: { icon: "template", label: "Templates" },
@@ -26,7 +25,6 @@ export const noCommands: CommandRuns = {
   export: null,
   clear: null,
   play: null,
-  playAll: null,
   stop: null,
   random: null,
   templates: null,
@@ -56,10 +54,10 @@ export function fileCommands(runs: CommandRuns): Command[] {
 export function barCommands(runs: CommandRuns): Command[][] {
   return [
     commandsIn(
-      ["play", "playAll", "stop", "random", "templates", "live"],
+      [runs.stop === null ? "play" : "stop", "random", "templates", "live"],
       runs,
     ),
-    commandsIn(["undo", "redo", "tidy"], runs),
+    commandsIn(["undo", "redo"], runs),
   ];
 }
 

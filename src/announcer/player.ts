@@ -77,13 +77,6 @@ function clipBlocksOf(blocks: readonly Block[]): ClipBlock[] {
   return blocks.filter((block) => block.kind === "clip");
 }
 
-function lastAnnouncementOf(heard: readonly Heard[]): Block[] {
-  const last = heard.at(-1)?.announcement;
-  return heard
-    .filter(({ announcement }) => announcement === last)
-    .map(({ block }) => block);
-}
-
 function silenceOf(context: BaseAudioContext, seconds: number): AudioBuffer {
   const length = Math.max(1, Math.round(seconds * silenceRate));
   return context.createBuffer(1, length, silenceRate);
@@ -91,16 +84,13 @@ function silenceOf(context: BaseAudioContext, seconds: number): AudioBuffer {
 
 export async function heardOf(
   player: Pick<AnnouncementPlayer, "soundOf">,
-  announcements: readonly (readonly Block[])[],
+  blocks: readonly Block[],
 ): Promise<Heard[]> {
   const sounds = await Promise.all(
-    announcements.flatMap((blocks, announcement) =>
-      blocks.map(async (block) => ({
-        block,
-        buffer: await player.soundOf(block),
-        announcement,
-      })),
-    ),
+    blocks.map(async (block) => ({
+      block,
+      buffer: await player.soundOf(block),
+    })),
   );
   return sounds.flatMap(({ buffer, ...sound }) =>
     buffer === null ? [] : [{ ...sound, buffer }],
@@ -185,7 +175,7 @@ export class AnnouncementPlayer {
     return this.#loading.get(key) ?? this.#startLoading(key, block);
   }
 
-  play(...announcements: readonly (readonly Block[])[]): Promise<void> {
+  play(blocks: readonly Block[]): Promise<void> {
     if (this.#isClosed) {
       return Promise.resolve();
     }
@@ -193,14 +183,14 @@ export class AnnouncementPlayer {
     this.#background.interrupt();
     const context = this.#audio();
     void context.resume().catch(() => undefined);
-    this.#played = new Set(clipBlocksOf(announcements.flat()).map(soundKey));
+    this.#played = new Set(clipBlocksOf(blocks).map(soundKey));
     this.#forgetOldFailures();
-    this.#prepareScene(announcements.at(-1) ?? []);
+    this.#prepareScene(blocks);
     return new Promise((finish) => {
       const run: Run = { sources: [], finish };
       this.#run = run;
       this.#changed();
-      void heardOf(this, announcements).then((heard) => {
+      void heardOf(this, blocks).then((heard) => {
         this.#schedule(run, heard);
       });
     });
@@ -400,7 +390,7 @@ export class AnnouncementPlayer {
       context,
       this.#limiterOf(context),
       place,
-      trainMoveOf(lastAnnouncementOf(heard)),
+      trainMoveOf(heard.map(({ block }) => block)),
       speechEnd,
     );
   }

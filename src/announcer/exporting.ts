@@ -36,7 +36,7 @@ export async function exportedWav(
   const noisyPlace = noisyPlaceOf(sound);
   const move = noisyPlace === null ? null : trainMoveOf(blocks);
   const [heard, bed, train] = await Promise.all([
-    heardOf(player, [blocks]),
+    heardOf(player, blocks),
     noisyPlace === null ? null : player.stationSound(beds[noisyPlace]),
     move === null ? null : player.stationSound(trains[move]),
   ]);

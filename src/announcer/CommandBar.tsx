@@ -73,10 +73,11 @@ export function CommandBar({
         </button>
       </div>
       {barCommands(runs).map((commands) => (
-        <div key={commands.map(({ label }) => label).join()}>
+        <div key={commands.at(-1)?.label}>
           {commands.map(({ icon, label, run }) => (
             <button
-              key={label}
+              key={icon === "stop" ? "play" : icon}
+              className={`ab-command-${icon}`}
               type="button"
               aria-label={label}
               title={label}

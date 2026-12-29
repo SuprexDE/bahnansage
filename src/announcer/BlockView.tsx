@@ -1,6 +1,6 @@
 import { memo, type MouseEvent, type PointerEvent } from "react";
 import { BlockShape, Flag } from "./BlockShape";
-import { clipWith, type Tone } from "./catalogue";
+import { clipWith, type Language, type Tone } from "./catalogue";
 import { sizeOf, textOf } from "./layout";
 import { counted, darkTextOn, languageCodes, languageNames } from "./looks";
 import type { Block, ClipBlock } from "./model";
@@ -17,6 +17,7 @@ const soundNotes: Record<SoundState, string> = {
 interface BlockViewProps {
   block: Block;
   hasNotch?: boolean;
+  shownLanguage?: Language | null;
   widest?: number;
   left?: number;
   top?: number;
@@ -41,6 +42,7 @@ function describe(block: Block, sound: SoundState | undefined) {
       badge: "?",
       label: `${block.word}, not recorded`,
       title: `"${block.word}" was never recorded. Click for similar blocks.`,
+      isVoice: false,
       hasTones: false,
     };
   }
@@ -49,9 +51,10 @@ function describe(block: Block, sound: SoundState | undefined) {
     return {
       paint: "pause" as const,
       language: null,
-      badge: "PAUSE",
+      badge: "",
       label: `Pause of ${length}`,
       title: `Silence for ${length}`,
+      isVoice: false,
       hasTones: false,
     };
   }
@@ -69,8 +72,8 @@ function describe(block: Block, sound: SoundState | undefined) {
     paint: clip?.group ?? ("word" as const),
     language,
     badge:
-      clip?.voice?.badge ??
-      (language === null ? "GONG" : languageCodes[language]),
+      clip?.voice?.badge ?? (language === null ? "" : languageCodes[language]),
+    isVoice: clip?.voice != null,
     label: [textOf(block), spoken, clip?.voice?.name, tone, note]
       .filter(Boolean)
       .join(", "),
@@ -89,6 +92,7 @@ function describe(block: Block, sound: SoundState | undefined) {
 export const BlockView = memo(function BlockView({
   block,
   hasNotch = true,
+  shownLanguage = null,
   widest,
   left,
   top,
@@ -105,14 +109,18 @@ export const BlockView = memo(function BlockView({
   onTone,
 }: BlockViewProps) {
   const { width, labelWidth, isSmall } = sizeOf(block, widest);
-  const { paint, language, badge, label, title, hasTones } = describe(
+  const { paint, language, badge, isVoice, label, title, hasTones } = describe(
     block,
     sound,
   );
   const tone = block.kind === "clip" ? block.tone : "hoch";
+  const isOtherLanguage = language !== null && language !== shownLanguage;
+  const hasBadge =
+    badge !== "" && (isVoice || isOtherLanguage || paint === "word");
   const classes = [
     "ab-block",
     darkTextOn.has(paint) && "ab-dark",
+    !hasBadge && "ab-plain",
     isSelected && "ab-selected",
     isPlaying && "ab-playing",
     isPlayed && "ab-played",
@@ -135,10 +143,12 @@ export const BlockView = memo(function BlockView({
           block.kind === "word" || sound === "missing" || sound === "offline"
         }
       />
-      <span className="ab-badge" aria-hidden="true">
-        {language !== null && <Flag language={language} />}
-        {badge}
-      </span>
+      {hasBadge && (
+        <span className="ab-badge" aria-hidden="true">
+          {isOtherLanguage && <Flag language={language} />}
+          {badge}
+        </span>
+      )}
       <span
         className={isSmall ? "ab-label ab-small" : "ab-label"}
         style={{ left: hasNotch ? 13 : 11, width: labelWidth }}

@@ -5,7 +5,6 @@ const insideSentence = 0.03;
 const beforePart = 0.18;
 const afterSentence = 0.45;
 const afterGong = 0.55;
-const betweenAnnouncements = 1.8;
 const audibleLevel = 0.012;
 
 const sentenceBeginnings =
@@ -16,7 +15,6 @@ const partBeginnings =
 export interface Heard {
   block: Block;
   buffer: AudioBuffer;
-  announcement: number;
 }
 
 export interface Timing {
@@ -64,15 +62,12 @@ function wantedGap(before: Block, after: Block): number {
 }
 
 function gapBetween(before: Heard, after: Heard): number {
-  const isNextAnnouncement = before.announcement !== after.announcement;
   const isPauseBeside =
     before.block.kind === "pause" || after.block.kind === "pause";
-  if (isPauseBeside && !isNextAnnouncement) {
+  if (isPauseBeside) {
     return 0;
   }
-  const wanted = isNextAnnouncement
-    ? betweenAnnouncements
-    : wantedGap(before.block, after.block);
+  const wanted = wantedGap(before.block, after.block);
   if (wanted === insideSentence) {
     return insideSentence;
   }

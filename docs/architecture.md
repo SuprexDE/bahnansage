@@ -10,6 +10,7 @@
 
 - **The original look** of the program in the Vista desktop of c3search v3 is kept: glossy blocks, the split-flap board with its VU meter, coloured icons and the conductor's cap with tips. Several new designs were tried and dropped. The page shows the inside of the program without a window or desktop around it, and is the same for light and dark systems.
 - **Differences:** the name and a volume slider stand in the command bar, because there is no window title and no mixer.
+- **Simplified against the original:** Play and Stop share one button, and there is no "Play all". Flags translate an announcement. A block only shows its language if nothing around it does. "Tidy up" is only in the context menu of the empty area. The suggestions stand below the building area, so the blocks stay in place when the row comes and goes, and are hidden while they only repeat the pale block.
 - **No logo or corporate design** of a railway company. The icon of the page is the conductor's cap.
 
 ## Recordings
@@ -24,7 +25,7 @@
 - **Stations** have two files each, `ziele/variante1` and `ziele/variante2`. About nine of ten pairs are copies, the others have a longer name. Some files are empty, so the program tries the other one when both have the same text.
 - **Failed recordings:** playing a block again retries it, at the earliest 10 seconds after it failed. The message that there is no sound only appears when no recording in use could be loaded. The French gong does not count, because it is no recording.
 - **Pauses:** a block of its own for silence of 0.5, 1, 2 or 5 seconds, listed under "Pauses" for every voice and language. Its context menu changes the length. Translating keeps it, the board and the suggestions ignore it.
-- **Gaps** between blocks (`timing.ts`) follow the sentence, for playback and export alike: 0.03 s inside a part, 0.18 s before a new part such as "über" or "Abfahrt", 0.45 s between sentences, 0.55 s after a gong and 1.8 s between announcements with "Play all". The silence inside the recordings is subtracted. A falling tone alone does not end a sentence, because the parts of a train number have it too. Next to a pause block there is no gap.
+- **Gaps** between blocks (`timing.ts`) follow the sentence, for playback and export alike: 0.03 s inside a part, 0.18 s before a new part such as "über" or "Abfahrt", 0.45 s between sentences and 0.55 s after a gong. The silence inside the recordings is subtracted. A falling tone alone does not end a sentence, because the parts of a train number have it too. Next to a pause block there is no gap.
 - **Rooms** (`acoustics/room.ts`): open platform (the default), station hall and underground station, or the plain recording. The voice goes through a horn loudspeaker (narrow band, slight distortion), further loudspeakers with a delay and a computed echo. Nothing is loaded for that. The choice is in `localStorage`.
 - **Templates** (`templates/`): arriving, ready to depart, delay, other platform, cancelled, passing through and safety notice. The fields only offer what was recorded, and the sentences are built in German and translated like the random ones.
 - **Languages:** stations without an English or French recording of their own use the German one.
@@ -36,7 +37,7 @@
 - **Moving:** dragging moves one block, with Shift also all blocks after it. The bar above an announcement moves all of it, and Shift+Del deletes the announcement whose bar or block was used last.
 - **Swapping:** the arrow at the bottom of a block lists other recordings of the same folder and language. For stations it starts with the stops of the routes, and typing searches all of them.
 - **Context menus** exist for blocks on both sides, the bar above an announcement and the empty area. Nothing is only in a context menu that touch users need for building.
-- **Background sounds** (`acoustics/scenes.ts`) are recordings of a station hall, an underground station and trains that arrive, depart or pass. The train follows 1.2 s after an announcement that says so. With "Play all" only the last announcement brings a train. Another announcement cancels a train that has not come yet, and Stop ends everything. Without the files the voice is heard as usual.
+- **Background sounds** (`acoustics/scenes.ts`) are recordings of a station hall, an underground station and trains that arrive, depart or pass. The train follows 1.2 s after an announcement that says so. Another announcement cancels a train that has not come yet, and Stop ends everything. Without the files the voice is heard as usual.
 - **Saving and export:** saved announcements, the volume and the chosen room are only in `localStorage`. The WAV export is mixed in the browser.
 - **Tips** (`tips.ts`) depend on what is in the building area.
 
