@@ -45,10 +45,10 @@ export const phrase = {
   careful: "046",
   attention: "153",
   passing: "155",
+  passingAgain: "159",
 } as const;
 
 export const olderPhrase = {
-  extraTrain: "0050",
   endsHere: "0310",
   doorsClose: "0330",
   noConnections: "0356",
@@ -56,7 +56,6 @@ export const olderPhrase = {
 } as const;
 
 export const boardingCalls = ["0011", olderPhrase.doorsClose];
-export const welcome = "0071";
 
 export function numberBetween(
   random: Random,
@@ -112,6 +111,7 @@ export function passingAt(platform: readonly Block[]): Block[] {
     ...platform,
     ...words(phrase.passing),
     ...platform.map(copyOf),
+    ...words(phrase.passingAgain),
   ];
 }
 

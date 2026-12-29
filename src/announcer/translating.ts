@@ -110,6 +110,7 @@ const equivalentPhrases: readonly Phrase[] = [
     ["module/0323", "module/0580"],
     ["dt"],
   ),
+  same("159", "module/0006", "module/0014"),
   same("module/0310", "module/0389", "module/0084"),
   same("module/0356", "module/0336", "module/0382"),
   same("module/0431", "module/0431", "module/0344"),

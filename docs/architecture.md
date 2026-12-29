@@ -29,7 +29,7 @@
 - **Templates** (`templates/`): arriving, ready to depart, delay, other platform, cancelled, passing through and safety notice. The fields only offer what was recorded, and the sentences are built in German and translated like the random ones.
 - **Languages:** stations without an English or French recording of their own use the German one.
 - **French gong:** it is synthesised in the browser and not a recording.
-- **Random announcements** follow real routes (`routes.ts`) with the stops in the right order, train numbers of that kind of train, platforms 1 to 14 and reasons that fit. In French only routes to Paris and Brussels are used.
+- **Random announcements** follow real routes (`routes.ts`) with the stops in the right order, platforms 1 to 14 and reasons that fit. Long-distance trains have numbers of their line, regional trains are called by their line, such as RE 1, as in real stations. Sentences follow announcements that were quoted from stations where such quotes were found. There is no extra train and no "Willkommen in", because these older recordings do not fit the newer sentences. In French only routes to Paris and Brussels are used.
 - **Suggestions** (`suggesting.ts`) use the same routes. Train, number, destination and stops that are already there decide which routes still fit. They offer the next blocks and whole endings.
 - **Next block in place:** the first suggestion also stands faintly behind the last block. A click or Tab on the last block takes it, Escape hides it, so that Tab moves the focus again.
 - **One input** searches the blocks while typing and builds the sentence on Enter. If the whole text matches no recording, the list shows matches for its last words.

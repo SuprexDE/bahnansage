@@ -24,7 +24,6 @@ import {
   repeated,
   station,
   trainOn,
-  welcome,
   words,
   type Random,
 } from "./germanClips";
@@ -153,22 +152,12 @@ function endingHere({ random, route, origin }: Journey): Block[] {
     ...words(phrase.from),
     ...station(origin, "tief"),
     ...olderWords(olderPhrase.endsHere),
+    ...words(phrase.careful),
   ];
 }
 
 function passingTrain({ random }: Journey): Block[] {
   return passingAt(platform(random));
-}
-
-function extraTrain(journey: Journey): Block[] {
-  return [
-    ...olderWords(olderPhrase.extraTrain),
-    ...trainOn(journey.route, journey.random),
-    ...directionTo(journey.destination, journey.vias),
-    ...departure(journey),
-    ...words(phrase.ofPlatform),
-    ...platform(journey.random),
-  ];
 }
 
 function boarding(journey: Journey): Block[] {
@@ -182,14 +171,6 @@ function boarding(journey: Journey): Block[] {
     ...departure(journey, "tief"),
     ...olderWords(pick(random, boardingCalls)),
   ];
-}
-
-function boardingAtMainStation(journey: Journey): Block[] {
-  const { route, origin } = journey;
-  const greeting = longDistanceTrains.includes(route.train)
-    ? [...olderWords(welcome), ...station(origin, "tief")]
-    : [];
-  return [...greeting, ...boarding(journey)];
 }
 
 function delay(journey: Journey): Block[] {
@@ -285,11 +266,8 @@ const patterns = [
   arrivalWithFirstClass,
   endingHere,
   passingTrain,
-  extraTrain,
   boarding,
   boarding,
-  boardingAtMainStation,
-  boardingAtMainStation,
   delay,
   delay,
   delayFromOtherPlatform,

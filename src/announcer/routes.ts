@@ -13,6 +13,7 @@ const basel = "8500010";
 const berlin = "8011160";
 const bielefeld = "8000036";
 const bonn = "8000044";
+const braunschweig = "8000049";
 const bremen = "8000050";
 const brussels = "8800003";
 const cologne = "8000207";
@@ -26,6 +27,7 @@ const frankfurt = "8000105";
 const frankfurtAirport = "8070003";
 const fulda = "8000115";
 const gottingen = "8000128";
+const halle = "8010159";
 const hamburg = "8002549";
 const hanover = "8000152";
 const ingolstadt = "8000183";
@@ -36,6 +38,7 @@ const kassel = "8003200";
 const kiel = "8000199";
 const koblenz = "8000206";
 const leipzig = "8010205";
+const magdeburg = "8010224";
 const mainz = "8000240";
 const mannheim = "8000244";
 const munich = "8000261";
@@ -49,7 +52,6 @@ const stuttgart = "8000096";
 const ulm = "8000170";
 const utrecht = "8400621";
 const amsterdam = "8400058";
-const wolfsburg = "8006552";
 const wurzburg = "8000260";
 const zurich = "8503000";
 const paris = "8700011";
@@ -57,7 +59,7 @@ const paris = "8700011";
 const routes: readonly Route[] = [
   {
     train: "ice",
-    numbers: [570, 599],
+    numbers: [580, 589],
     stops: [hamburg, hanover, gottingen, kassel, fulda, wurzburg, munich],
   },
   {
@@ -72,7 +74,7 @@ const routes: readonly Route[] = [
   },
   {
     train: "ice",
-    numbers: [610, 629],
+    numbers: [620, 629],
     stops: [
       dortmund,
       essen,
@@ -151,8 +153,18 @@ const routes: readonly Route[] = [
   },
   {
     train: "ic",
-    numbers: [2430, 2449],
-    stops: [cologne, dortmund, bielefeld, hanover, wolfsburg, leipzig, dresden],
+    numbers: [2440, 2449],
+    stops: [
+      cologne,
+      dortmund,
+      bielefeld,
+      hanover,
+      braunschweig,
+      magdeburg,
+      halle,
+      leipzig,
+      dresden,
+    ],
   },
   {
     train: "ec",
@@ -182,17 +194,17 @@ const routes: readonly Route[] = [
   },
   {
     train: "re",
-    numbers: [10_100, 10_129],
+    numbers: [1, 1],
     stops: [aachen, cologne, dusseldorf, duisburg, essen, dortmund],
   },
   {
     train: "re",
-    numbers: [21_000, 21_029],
+    numbers: [70, 70],
     stops: [hamburg, kiel],
   },
   {
     train: "re",
-    numbers: [4000, 4029],
+    numbers: [1, 1],
     stops: [munich, ingolstadt, nuremberg],
   },
 ];
