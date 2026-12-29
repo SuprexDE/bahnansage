@@ -1,7 +1,10 @@
 {
   "name": "bahnansage",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
+  "description": "Build your own German railway announcements from real recordings",
+  "homepage": "https://bahnansage.de",
+  "repository": "github:SuprexDE/bahnansage",
   "type": "module",
   "engines": {
     "node": ">=26"

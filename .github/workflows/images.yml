@@ -3,6 +3,7 @@ name: Images
 on:
   push:
     branches: [main]
+    tags: ["v*.*.*"]
   pull_request:
   schedule:
     - cron: "43 4 * * 1"
@@ -32,6 +33,11 @@ jobs:
         with:
           node-version: 26
           package-manager-cache: false
+      - name: Compare the tag with the version of the project
+        if: github.ref_type == 'tag'
+        run: |
+          test "$GITHUB_REF_NAME" = "v$(jq --raw-output .version package.json)"
+          grep --quiet --line-regexp --fixed-strings "## ${GITHUB_REF_NAME#v}" CHANGELOG.md
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npx --no-install prettier --check .
       - run: npm run lint
@@ -78,10 +84,10 @@ jobs:
       - name: Try the images
         run: scripts/tryImages.sh
       - name: Pack the images
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref_type == 'tag')
         run: docker save "$IMAGES/website:$VERSION" "$IMAGES/live-trains:$VERSION" | gzip > images.tar.gz
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref_type == 'tag')
         with:
           name: images
           path: images.tar.gz
@@ -92,7 +98,7 @@ jobs:
   publish:
     name: Publish
     needs: images
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref_type == 'tag')
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -112,21 +118,64 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ github.token }}
-      - name: Push this version
-        run: |
-          for image in website live-trains; do
-            docker push "$IMAGES/$image:$VERSION"
-          done
-      - name: Move main to it
+      - name: Push the images
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          newest="$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)"
-          if [ "$newest" != "$GITHUB_SHA" ]; then
-            echo "::notice::There is a newer commit, so main stays where it is."
-            exit 0
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            release="${GITHUB_REF_NAME#v}"
+            tags=("$release" "${release%.*}" latest)
+          else
+            newest="$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)"
+            if [ "$newest" != "$GITHUB_SHA" ]; then
+              echo "::notice::There is a newer commit, so main stays where it is."
+              exit 0
+            fi
+            tags=(main)
           fi
           for image in website live-trains; do
-            docker tag "$IMAGES/$image:$VERSION" "$IMAGES/$image:main"
-            docker push "$IMAGES/$image:main"
+            for tag in "${tags[@]}"; do
+              docker tag "$IMAGES/$image:$VERSION" "$IMAGES/$image:$tag"
+              docker push "$IMAGES/$image:$tag"
+            done
           done
+
+  release:
+    name: Release
+    needs: publish
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          awk -v heading="## ${GITHUB_REF_NAME#v}" \
+            '$0 == heading { inside = 1; next } /^## / { inside = 0 } inside' \
+            CHANGELOG.md > notes.md
+          gh release create "$GITHUB_REF_NAME" --verify-tag \
+            --title "Bahnansage ${GITHUB_REF_NAME#v}" --notes-file notes.md
+
+  clean:
+    name: Remove replaced images
+    needs: publish
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      packages: write
+    strategy:
+      matrix:
+        image: [website, live-trains]
+    steps:
+      - uses: actions/delete-package-versions@e5bc658cc4c965c472efe991f8beea3981499c55 # v5.0.0
+        with:
+          package-name: ${{ github.event.repository.name }}/${{ matrix.image }}
+          package-type: container
+          min-versions-to-keep: 3
+          delete-only-untagged-versions: true

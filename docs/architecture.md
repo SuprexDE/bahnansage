@@ -78,7 +78,7 @@ Shows the next trains of a German station and announces them (`src/announcer/liv
 ## GitHub
 
 - **Images** (`.github/workflows/images.yml`): checks the code, builds both images from `compose.yml`, starts them and asks for the page, its script and the live trains service (`scripts/tryImages.sh`). Only then they go to `ghcr.io`. DBF is not asked. Nothing is deployed: the server changes when somebody updates it.
-- **Tags:** every build has its own tag out of commit, run and attempt, so that an old version can always be fetched again. `main` moves to the newest one, but not when an old run is repeated.
+- **Tags:** a release has the tags `1.2.3`, `1.2` and `latest`, and `main` is the newest commit, but not when an old run is repeated. The Git tag has to match `package.json` and `CHANGELOG.md`, otherwise nothing is built. Images that `main` has left behind lose their tag, and all but the newest three of them are deleted. To go back, use an older release.
 - **Publishing is a job of its own,** and only that job may write packages. Pull requests are built and tried without that right, because an update of a package or an action runs there before anybody has read it.
 - **Weekly build:** the base images use moving tags, Node 26 and the stable nginx 1.30, so it brings their security fixes even if nobody changes the code. A new line of either is raised by hand, for Node also in both workflows and `@types/node`.
 - **Platform:** `linux/amd64` only. An ARM server has to build the images itself.
