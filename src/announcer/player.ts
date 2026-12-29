@@ -92,8 +92,8 @@ export async function heardOf(
       buffer: await player.soundOf(block),
     })),
   );
-  return sounds.flatMap(({ buffer, ...sound }) =>
-    buffer === null ? [] : [{ ...sound, buffer }],
+  return sounds.flatMap(({ block, buffer }) =>
+    buffer === null ? [] : [{ block, buffer }],
   );
 }
 

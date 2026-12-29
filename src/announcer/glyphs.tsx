@@ -44,13 +44,6 @@ const shapes: Record<string, ReactNode> = {
       fill="none"
     />
   ),
-  tidy: (
-    <>
-      <path d="M4 5h24v6H4z" fill="#ffd34e" />
-      <path d="M4 14h18v6H4z" fill="#8fd6ff" />
-      <path d="M4 23h21v6H4z" fill="#a6e27c" />
-    </>
-  ),
   random: (
     <>
       <rect
@@ -98,7 +91,7 @@ const shapes: Record<string, ReactNode> = {
       />
     </>
   ),
-  template: (
+  templates: (
     <>
       <path d="M5 3h22v26H5z" fill="#fff" stroke="#55657f" strokeWidth="1.5" />
       <path d="M9 8h14" stroke="#2e73cf" strokeWidth="2.6" />

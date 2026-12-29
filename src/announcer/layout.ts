@@ -213,13 +213,17 @@ export function tidied(
   return isTidy ? chains : next;
 }
 
+const helperSpace = { width: 320, height: 143 };
+
 export function helperWouldCover(
   placed: readonly PlacedChain[],
   areaHeight: number,
 ): boolean {
   return placed.some(({ blocks }) =>
     blocks.some(
-      ({ x, y }) => x < 320 && y + headHeight + blockHeight > areaHeight - 115,
+      ({ x, y }) =>
+        x < helperSpace.width &&
+        y + blockHeight > areaHeight - helperSpace.height,
     ),
   );
 }

@@ -1,6 +1,11 @@
 :root {
   color-scheme: light;
   --font: "Segoe UI", "Selawik", "Helvetica Neue", Tahoma, Arial, sans-serif;
+  --heading: #15428b;
+  --field-line: #7f9db9;
+  --hover-line: #c29b29;
+  --hover-fill: linear-gradient(#fffdf2, #ffe795);
+  --pressed-fill: linear-gradient(#ffe9a8, #ffd25a 48%, #ffba2a 50%, #ffd978);
 }
 
 body {

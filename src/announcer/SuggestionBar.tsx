@@ -8,6 +8,7 @@ import "./suggestions.css";
 interface SuggestionBarProps {
   isStart: boolean;
   suggestions: readonly Suggestion[];
+  inPlace: Suggestion | undefined;
   onAdd: (blocks: Block[]) => void;
 }
 
@@ -22,9 +23,11 @@ function colourOf({ blocks }: Suggestion): string {
 export const SuggestionBar = memo(function SuggestionBar({
   isStart,
   suggestions,
+  inPlace,
   onAdd,
 }: SuggestionBarProps) {
-  if (suggestions.length === 0) {
+  const others = suggestions.filter((suggestion) => suggestion !== inPlace);
+  if (others.length === 0) {
     return null;
   }
   const row = (isWholeSentence: boolean) =>
@@ -47,8 +50,16 @@ export const SuggestionBar = memo(function SuggestionBar({
         );
       });
   const sentences = row(true);
+  const hasOnlySentences = others.every(
+    ({ isWholeSentence }) => isWholeSentence,
+  );
   return (
-    <div className="ab-suggestions" role="group" aria-label="Suggestions">
+    <div
+      className="ab-suggestions"
+      role="group"
+      aria-label="Suggestions"
+      data-only-sentences={hasOnlySentences ? true : undefined}
+    >
       <div>
         <span>{isStart ? "Start with" : "Next"}</span>
         {row(false)}

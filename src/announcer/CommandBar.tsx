@@ -61,7 +61,7 @@ export function CommandBar({
               { clientX: left, clientY: bottom },
               fileCommands(runs).map((command) => ({
                 ...entryOf(command),
-                icon: <Icon name={command.icon} size={16} />,
+                icon: <Icon name={command.name} size={16} />,
               })),
             );
           }}
@@ -73,11 +73,11 @@ export function CommandBar({
         </button>
       </div>
       {barCommands(runs).map((commands) => (
-        <div key={commands.at(-1)?.label}>
-          {commands.map(({ icon, label, run }) => (
+        <div key={commands.at(-1)?.name}>
+          {commands.map(({ name, label, run }) => (
             <button
-              key={icon === "stop" ? "play" : icon}
-              className={`ab-command-${icon}`}
+              key={name === "stop" ? "play" : name}
+              className={`ab-command-${name}`}
               type="button"
               aria-label={label}
               title={label}
@@ -86,7 +86,7 @@ export function CommandBar({
                 run?.();
               }}
             >
-              <Icon name={icon} />
+              <Icon name={name} />
               <span>{label}</span>
             </button>
           ))}
@@ -112,11 +112,10 @@ export function CommandBar({
           </svg>
         </button>
       </div>
-      <label className="ab-volume" title="Volume">
+      <label className="ab-volume">
         Volume
         <input
           type="range"
-          aria-label="Volume"
           min="0"
           max="1"
           step="0.05"

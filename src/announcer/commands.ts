@@ -1,21 +1,21 @@
 import type { MenuEntry } from "../ui/openMenu";
 
-const commands = {
-  save: { icon: "save", label: "Save" },
-  open: { icon: "open", label: "Open" },
-  export: { icon: "export", label: "Export as WAV" },
-  clear: { icon: "clear", label: "Clear" },
-  play: { icon: "play", label: "Play" },
-  stop: { icon: "stop", label: "Stop" },
-  random: { icon: "random", label: "Random" },
-  templates: { icon: "template", label: "Templates" },
-  live: { icon: "live", label: "Live trains" },
-  undo: { icon: "undo", label: "Undo" },
-  redo: { icon: "redo", label: "Redo" },
-  tidy: { icon: "tidy", label: "Tidy up" },
+const labels = {
+  save: "Save",
+  open: "Open",
+  export: "Export as WAV",
+  clear: "Clear",
+  play: "Play",
+  stop: "Stop",
+  random: "Random",
+  templates: "Templates",
+  live: "Live trains",
+  undo: "Undo",
+  redo: "Redo",
+  tidy: "Tidy up",
 } as const;
 
-type CommandName = keyof typeof commands;
+type CommandName = keyof typeof labels;
 
 export type CommandRuns = Record<CommandName, (() => void) | null>;
 
@@ -35,7 +35,7 @@ export const noCommands: CommandRuns = {
 };
 
 export interface Command {
-  icon: string;
+  name: CommandName;
   label: string;
   run: (() => void) | null;
 }
@@ -44,7 +44,7 @@ function commandsIn(
   names: readonly CommandName[],
   runs: CommandRuns,
 ): Command[] {
-  return names.map((name) => ({ ...commands[name], run: runs[name] }));
+  return names.map((name) => ({ name, label: labels[name], run: runs[name] }));
 }
 
 export function fileCommands(runs: CommandRuns): Command[] {

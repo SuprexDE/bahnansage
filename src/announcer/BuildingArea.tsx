@@ -58,6 +58,13 @@ interface BuildingAreaProps {
   actions: AreaActions;
 }
 
+function languageAbove(
+  { length }: { length: number },
+  language: Language,
+): Language | null {
+  return length > 1 ? language : null;
+}
+
 function opensAfter(block: Block | undefined): boolean {
   return block?.kind !== "clip" || block.tone === "hoch";
 }
@@ -127,7 +134,6 @@ function ChainHead({
         ))}
       <button
         type="button"
-        className="ab-head-delete"
         aria-label={`Delete the ${name} announcement`}
         title="Delete the whole announcement"
         onClick={() => {
@@ -179,7 +185,7 @@ function Floating({ drag, player, zones }: FloatingProps) {
           key={block.id}
           block={block}
           hasNotch={opensAfter(drag.carried[index - 1])}
-          shownLanguage={drag.carried.length > 1 ? drag.language : null}
+          shownLanguage={languageAbove(drag.carried, drag.language)}
           left={x - first.x}
           top={y - first.y}
           sound={soundOf(block, player.sounds)}
@@ -285,9 +291,10 @@ export const BuildingArea = memo(function BuildingArea({
                   key={block.id}
                   block={block}
                   hasNotch={opensAfter(chain.chain.blocks[index - 1])}
-                  shownLanguage={
-                    chain.blocks.length > 1 ? chain.chain.language : null
-                  }
+                  shownLanguage={languageAbove(
+                    chain.blocks,
+                    chain.chain.language,
+                  )}
                   left={x}
                   top={y}
                   sound={soundOf(block, player.sounds)}

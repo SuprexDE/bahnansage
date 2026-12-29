@@ -39,12 +39,9 @@ export function VuMeter({
   return (
     <svg className="ansage-board-vu" viewBox="0 0 80 48" aria-hidden="true">
       <rect x="1" y="1" width="78" height="46" rx="4" />
-      <path className="ansage-board-scale" d="M13 25 A34 34 0 0 1 67 25" />
+      <path d="M13 25 A34 34 0 0 1 67 25" />
       <path className="ansage-board-loud" d="M54 17 A34 34 0 0 1 67 25" />
-      <path
-        className="ansage-board-scale"
-        d="M17 21l3 4M28 14l2 5M40 12v5M52 14l-2 5"
-      />
+      <path d="M17 21l3 4M28 14l2 5M40 12v5M52 14l-2 5" />
       <text x="40" y="34">
         VU
       </text>

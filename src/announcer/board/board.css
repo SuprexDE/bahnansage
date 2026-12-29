@@ -1,6 +1,5 @@
 .ansage-board {
   container-type: inline-size;
-  font-family: "Segoe UI", Selawik, "Helvetica Neue", Tahoma, Arial, sans-serif;
   color: #f7f3df;
   user-select: none;
 }
@@ -290,6 +289,7 @@
 }
 
 .ansage-board[data-folded] .ansage-board-face {
+  min-height: 27px;
   padding-block: 3px;
 }
 

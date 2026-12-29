@@ -39,10 +39,9 @@ function describe(block: Block, sound: SoundState | undefined) {
     return {
       paint: "word" as const,
       language: null,
-      badge: "?",
+      mark: "?",
       label: `${block.word}, not recorded`,
       title: `"${block.word}" was never recorded. Click for similar blocks.`,
-      isVoice: false,
       hasTones: false,
     };
   }
@@ -51,10 +50,9 @@ function describe(block: Block, sound: SoundState | undefined) {
     return {
       paint: "pause" as const,
       language: null,
-      badge: "",
+      mark: "",
       label: `Pause of ${length}`,
       title: `Silence for ${length}`,
-      isVoice: false,
       hasTones: false,
     };
   }
@@ -71,9 +69,7 @@ function describe(block: Block, sound: SoundState | undefined) {
   return {
     paint: clip?.group ?? ("word" as const),
     language,
-    badge:
-      clip?.voice?.badge ?? (language === null ? "" : languageCodes[language]),
-    isVoice: clip?.voice != null,
+    mark: clip?.voice?.badge ?? "",
     label: [textOf(block), spoken, clip?.voice?.name, tone, note]
       .filter(Boolean)
       .join(", "),
@@ -109,18 +105,17 @@ export const BlockView = memo(function BlockView({
   onTone,
 }: BlockViewProps) {
   const { width, labelWidth, isSmall } = sizeOf(block, widest);
-  const { paint, language, badge, isVoice, label, title, hasTones } = describe(
+  const { paint, language, mark, label, title, hasTones } = describe(
     block,
     sound,
   );
   const tone = block.kind === "clip" ? block.tone : "hoch";
   const isOtherLanguage = language !== null && language !== shownLanguage;
-  const hasBadge =
-    badge !== "" && (isVoice || isOtherLanguage || paint === "word");
+  const badge = mark || (isOtherLanguage ? languageCodes[language] : "");
   const classes = [
     "ab-block",
     darkTextOn.has(paint) && "ab-dark",
-    !hasBadge && "ab-plain",
+    badge === "" && "ab-plain",
     isSelected && "ab-selected",
     isPlaying && "ab-playing",
     isPlayed && "ab-played",
@@ -143,7 +138,7 @@ export const BlockView = memo(function BlockView({
           block.kind === "word" || sound === "missing" || sound === "offline"
         }
       />
-      {hasBadge && (
+      {badge !== "" && (
         <span className="ab-badge" aria-hidden="true">
           {isOtherLanguage && <Flag language={language} />}
           {badge}

@@ -30,7 +30,7 @@
 
 .ab-dialog .ab-template select {
   padding: 0 4px;
-  border: 1px solid #7f9db9;
+  border: 1px solid var(--field-line);
   background: #fff;
   color: inherit;
 }

@@ -1,14 +1,11 @@
-.ab-window .ab-suggestion-space {
-  flex: none;
-  box-sizing: border-box;
-  border-top: 1px solid #b4cbe0;
-  background: linear-gradient(#f9fcff, #e4eef8);
-}
-
 .ab-window .ab-suggestions {
+  flex: none;
   display: grid;
   gap: 4px;
+  box-sizing: border-box;
   padding: 5px 10px;
+  border-top: 1px solid #b4cbe0;
+  background: linear-gradient(#f9fcff, #e4eef8);
 }
 
 .ab-window .ab-suggestions > div {
@@ -60,7 +57,7 @@
 }
 
 @container ab (max-width: 640px) {
-  .ab-window .ab-suggestion-space[data-only-sentences],
+  .ab-window .ab-suggestions[data-only-sentences],
   .ab-window .ab-suggestions .ab-suggested-sentences {
     display: none;
   }
