@@ -16,6 +16,7 @@
 ## Search engines and link previews
 
 - **Name:** the project is called "Bahnansage", a simple word that says what it does. It was called Station Announcer and, for an hour, Heute ohne Halt before. The repository and the images are called `bahnansage`, like the domain.
+- **Text before the start:** `index.html` holds a short description for search engines and for browsers without JavaScript. While the program loads, only the name in the blue bar and the background are visible, so the page does not jump. The text appears if the program has not started after 10 seconds.
 - **`SITE_URL`** is the public address and is built into the website (`scripts/searchEngines.ts`): canonical address, preview image for shared links, structured data and `sitemap.xml`, which all need a full address. Without it the page says `noindex`, so a test copy does not end up in a search engine.
 - **Text without JavaScript:** `index.html` holds a short description of the program. React replaces it at the start.
 - **`robots.txt`** keeps crawlers away from the recordings and from the live trains, whose source allows few requests.
