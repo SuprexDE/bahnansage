@@ -19,7 +19,13 @@ import {
   type Group,
   type Language,
 } from "./catalogue";
-import { counted, groupNames, languageNames, paints } from "./looks";
+import {
+  counted,
+  darkTextOn,
+  groupNames,
+  languageNames,
+  paints,
+} from "./looks";
 import { blockOf, pauseBlock, pauseLengths, type Block } from "./model";
 import type { PlayerState } from "./player";
 
@@ -166,6 +172,7 @@ export const BlockBox = memo(function BlockBox({
       <button
         key={name}
         type="button"
+        className={darkTextOn.has(name) ? "ab-dark" : undefined}
         aria-pressed={isChosen}
         style={
           isChosen

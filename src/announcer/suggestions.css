@@ -60,6 +60,7 @@
 }
 
 @container ab (max-width: 640px) {
+  .ab-window .ab-suggestion-space[data-only-sentences],
   .ab-window .ab-suggestions .ab-suggested-sentences {
     display: none;
   }

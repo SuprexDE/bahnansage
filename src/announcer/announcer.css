@@ -313,6 +313,11 @@
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
 }
 
+.ab-window .ab-categories button[aria-pressed="true"].ab-dark {
+  color: #2b1d00;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+
 .ab-categories i {
   flex: none;
   width: 13px;
@@ -386,6 +391,7 @@
   position: absolute;
   inset: 0;
   overflow: auto;
+  scrollbar-gutter: stable;
   background:
     radial-gradient(
         circle at 50% 40%,
@@ -705,6 +711,16 @@
 
 .ab-suggested {
   cursor: pointer;
+}
+
+.ab-window .ab-suggested-button {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 
 .ab-suggested .ab-block {
@@ -1062,7 +1078,7 @@
     font-size: 11px;
   }
 
-  .ab-commands > div > button span,
+  .ab-commands > div > button[aria-label] span,
   .ab-preview,
   .ab-long {
     display: none;
@@ -1070,10 +1086,6 @@
 
   .ab-sentence .ab-segments button {
     padding: 0 5px;
-  }
-
-  .ab-bubble {
-    display: none;
   }
 
   .ab-bin {
@@ -1170,7 +1182,7 @@
 @media (prefers-reduced-motion: reduce) {
   .ab-window *,
   .ab-floating * {
-    animation: none;
+    animation: none !important;
   }
 }
 
@@ -1190,7 +1202,8 @@
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
 }
 
-.ab-volume input {
+.ab-window .ab-volume input {
+  background: none;
   width: 90px;
   accent-color: #8fd6ff;
 }

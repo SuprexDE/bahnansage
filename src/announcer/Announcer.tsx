@@ -605,9 +605,12 @@ export function Announcer() {
     drag !== null || refusedAfter === suggestedAfter,
   );
   const isGhostInPlace = ghosts.length > 0 || drag !== null;
-  const hasMoreSuggestions = isGhostInPlace
-    ? suggestions.some((suggestion) => suggestion !== nextPiece)
-    : suggestions.length > 0;
+  const moreSuggestions = isGhostInPlace
+    ? suggestions.filter((suggestion) => suggestion !== nextPiece)
+    : suggestions;
+  const hasOnlySentences = moreSuggestions.every(
+    ({ isWholeSentence }) => isWholeSentence,
+  );
   const acceptGhost = () => {
     if (nextPiece !== undefined) {
       focusNext.current = addSuggestion(nextPiece.blocks);
@@ -880,8 +883,11 @@ export function Announcer() {
               start={start}
               actions={actions}
             />
-            {hasMoreSuggestions && (
-              <div className="ab-suggestion-space">
+            {moreSuggestions.length > 0 && (
+              <div
+                className="ab-suggestion-space"
+                data-only-sentences={hasOnlySentences ? true : undefined}
+              >
                 <SuggestionBar
                   isStart={suggestedAfter.length === 0}
                   suggestions={suggestions}

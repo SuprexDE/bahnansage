@@ -200,27 +200,28 @@ function GhostBlocks({
   onAccept: () => void;
 }) {
   const words = ghosts.map(({ block }) => textOf(block)).join(" ");
+  const label = `Add "${words}"`;
   return (
-    <div
-      className="ab-suggested"
-      title={`Add "${words}"`}
-      onClick={onAccept}
-      aria-hidden="true"
-    >
-      {ghosts.map(({ block, x, y }) => (
-        <BlockView
-          key={block.id}
-          block={block}
-          shownLanguage={language}
-          left={x}
-          top={y}
-        />
-      ))}
-      {ghosts.slice(-1).map(({ x, y, width }) => (
-        <kbd key="hint" style={{ left: x + width - 34, top: y - 9 }}>
-          Tab
-        </kbd>
-      ))}
+    <div className="ab-suggested" title={label} onClick={onAccept}>
+      <button type="button" className="ab-suggested-button" tabIndex={-1}>
+        {label}
+      </button>
+      <div aria-hidden="true">
+        {ghosts.map(({ block, x, y }) => (
+          <BlockView
+            key={block.id}
+            block={block}
+            shownLanguage={language}
+            left={x}
+            top={y}
+          />
+        ))}
+        {ghosts.slice(-1).map(({ x, y, width }) => (
+          <kbd key="hint" style={{ left: x + width - 34, top: y - 9 }}>
+            Tab
+          </kbd>
+        ))}
+      </div>
     </div>
   );
 }

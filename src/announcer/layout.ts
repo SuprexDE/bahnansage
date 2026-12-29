@@ -219,7 +219,7 @@ export function helperWouldCover(
 ): boolean {
   return placed.some(({ blocks }) =>
     blocks.some(
-      ({ x, y }) => x < 320 && y + headHeight + blockHeight > areaHeight - 70,
+      ({ x, y }) => x < 320 && y + headHeight + blockHeight > areaHeight - 115,
     ),
   );
 }

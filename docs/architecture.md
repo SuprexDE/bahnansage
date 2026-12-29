@@ -10,7 +10,7 @@
 
 - **The original look** of the program in the Vista desktop of c3search v3 is kept: glossy blocks, the split-flap board with its VU meter, coloured icons and the conductor's cap with tips. Several new designs were tried and dropped. The page shows the inside of the program without a window or desktop around it, and is the same for light and dark systems.
 - **Differences:** the name and a volume slider stand in the command bar, because there is no window title and no mixer.
-- **Simplified against the original:** Play and Stop share one button, and there is no "Play all". Flags translate an announcement. A block only shows its language if nothing around it does. "Tidy up" is only in the context menu of the empty area. The suggestions stand below the building area, so the blocks stay in place when the row comes and goes, and are hidden while they only repeat the pale block.
+- **Simplified against the original:** Play and Stop share one button, and there is no "Play all". It stays on Stop while the station is still heard after the speech, and Space does the same. The Play button above an announcement always starts it again. Flags translate an announcement. A block only shows its language if nothing around it does. "Tidy up" is only in the context menu of the empty area. The suggestions stand below the building area, so the blocks stay in place when the row comes and goes, and are hidden while they only repeat the pale block.
 - **No logo or corporate design** of a railway company. The icon of the page is the conductor's cap.
 
 ## Recordings

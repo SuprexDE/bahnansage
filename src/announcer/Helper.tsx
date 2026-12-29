@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { replayAnimations } from "../ui/replayAnimations";
-import { dismissHelper, isHelperDismissed } from "./storage";
+import { isHelperOpen, keepHelperOpen } from "./storage";
 import type { Chain } from "./model";
 import { areAllSeen, nextTip } from "./tips";
 
@@ -52,7 +52,7 @@ interface HelperProps {
 
 export function Helper({ chains, isHidden }: HelperProps) {
   const [seen, setSeen] = useState<ReadonlySet<string>>(new Set());
-  const [isTalking, setTalking] = useState(() => !isHelperDismissed());
+  const [isTalking, setTalking] = useState(isHelperOpen);
   const mascot = useRef<HTMLButtonElement>(null);
   const tip = nextTip(chains, seen);
 
@@ -65,6 +65,10 @@ export function Helper({ chains, isHidden }: HelperProps) {
   if (isHidden) {
     return null;
   }
+  const talk = (next: boolean) => {
+    setTalking(next);
+    keepHelperOpen(next);
+  };
   const showAnother = () => {
     const shown = new Set([...seen, tip]);
     setSeen(areAllSeen(chains, shown) ? new Set() : shown);
@@ -83,7 +87,7 @@ export function Helper({ chains, isHidden }: HelperProps) {
           if (isTalking) {
             showAnother();
           }
-          setTalking(true);
+          talk(true);
         }}
       >
         <Cap />
@@ -98,8 +102,7 @@ export function Helper({ chains, isHidden }: HelperProps) {
             type="button"
             className="ab-button"
             onClick={() => {
-              setTalking(false);
-              dismissHelper();
+              talk(false);
             }}
           >
             Got it
