@@ -35,14 +35,15 @@ With recordings of your own you can put blocks together, write sentences, save a
 
 The program knows the texts of these sets. Put a set into `recordings` under exactly this name, upper and lower case matter. All of them are optional, and the website only shows what is there:
 
-| Folder            | Content                                               |
-| ----------------- | ----------------------------------------------------- |
-| `blechelse`       | DB Sprachbausteine 3.1, with `dt`, `en`, `fr`, `gong` |
-| `DB_DeutscheBahn` | Regional trains, Berlin U-Bahn, metronom and more     |
-| `Hochbahn`        | Hamburg U-Bahn                                        |
-| `S-Bahn Hamburg`  | S-Bahn Hamburg                                        |
-| `oebb`            | Trains in Austria, all files in one folder            |
-| `sound-effects`   | Background sounds, with the folder `Vol 4`            |
+| Folder              | Content                                               |
+| ------------------- | ----------------------------------------------------- |
+| `blechelse`         | DB Sprachbausteine 3.1, with `dt`, `en`, `fr`, `gong` |
+| `DB_DeutscheBahn`   | Regional trains, Berlin U-Bahn, metronom and more     |
+| `Hochbahn`          | Hamburg U-Bahn                                        |
+| `S-Bahn Hamburg`    | S-Bahn Hamburg                                        |
+| `S-Bahn Rhein-Main` | Special announcements of the S-Bahn Rhein-Main        |
+| `oebb`              | Trains in Austria, all files in one folder            |
+| `sound-effects`     | Background sounds, with the folder `Vol 4`            |
 
 See what was found, what is missing and which files cannot be used:
 

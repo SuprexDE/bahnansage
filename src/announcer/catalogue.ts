@@ -74,6 +74,7 @@ const maleTrainSets: ReadonlySet<string> = new Set([
   "rheinneckar",
   "hannover-notices",
   "hamburg-sbahn",
+  "rhein-main-sbahn",
 ]);
 
 const maleTrainVoice = {
