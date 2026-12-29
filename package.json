@@ -13,6 +13,7 @@
     "lint": "eslint . --max-warnings 0",
     "format": "prettier --write .",
     "typecheck": "tsc -b",
+    "check:dependencies": "npm audit --audit-level=moderate && npm audit signatures",
     "check:recordings": "node scripts/checkRecordings.ts"
   },
   "dependencies": {

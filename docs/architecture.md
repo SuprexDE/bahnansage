@@ -11,7 +11,7 @@
 - **The original look** of the program in the Vista desktop of c3search v3 is kept: glossy blocks, the split-flap board with its VU meter, coloured icons and the conductor's cap with tips. Several new designs were tried and dropped. The page shows the inside of the program without a window or desktop around it, and is the same for light and dark systems.
 - **Differences:** the name and a volume slider stand in the command bar, because there is no window title and no mixer.
 - **Simplified against the original:** Play and Stop share one button, and there is no "Play all". It stays on Stop while the station is still heard after the speech, and Space does the same. The Play button above an announcement always starts it again. Flags translate an announcement. A block only shows its language if nothing around it does. "Tidy up" is only in the context menu of the empty area. The suggestions stand below the building area, so the blocks stay in place when the row comes and goes, and are hidden while they only repeat the pale block.
-- **No logo or corporate design** of a railway company. The icon of the page is the conductor's cap.
+- **No logo or corporate design** of a railway company. The only allusion is the icon of the page: a red frame like that of the DB logo, but in the shape of a block and with the letters AB for "announcement blocks".
 
 ## Search engines and link previews
 
@@ -60,3 +60,14 @@ Shows the next trains of a German station and announces them (`src/announcer/liv
 - **Times** are those of Berlin, whatever the clock of the visitor says.
 - **Limits of the source:** 10 requests a minute for everybody together and one per station and minute. Our server sends at most 9 a minute, 4 of them for one visitor, one at a time, and only asks for a station again after 60 seconds. All visitors share the answers, which are only kept in memory. If the limit is reached or DBF fails, an answer of up to 10 minutes is shown with its time. After 403 or 429 it pauses as long as DBF asks for, at most an hour.
 - **Request:** `GET /api/live-trains/8002548`. The number is the EVA number of a German station, so nothing a visitor types reaches DBF. The search for stations never leaves the browser.
+
+## GitHub
+
+- **Images** (`.github/workflows/images.yml`): checks the code, builds both images from `compose.yml`, starts them and asks for the page, its script and the live trains service (`scripts/tryImages.sh`). Only then they go to `ghcr.io`. DBF is not asked. Nothing is deployed: the server changes when somebody updates it.
+- **Tags:** every build has its own tag out of commit, run and attempt, so that an old version can always be fetched again. `main` moves to the newest one, but not when an old run is repeated.
+- **Publishing is a job of its own,** and only that job may write packages. Pull requests are built and tried without that right, because an update of a package or an action runs there before anybody has read it.
+- **Weekly build:** the base images use moving tags, Node 26 and the stable nginx 1.30, so it brings their security fixes even if nobody changes the code. A new line of either is raised by hand, for Node also in both workflows and `@types/node`.
+- **Platform:** `linux/amd64` only. An ARM server has to build the images itself.
+- **Dependency checks** (`.github/workflows/dependencies.yml`): every day and when the packages change, `npm audit` looks for known vulnerabilities and wrong signatures. It is separate from the images, so a new report does not stop a fix from being published.
+- **Updates** (`.github/dependabot.yml`): Dependabot opens pull requests on Mondays for npm packages and actions. New versions wait a week, because harmful releases are mostly found within days. Security updates do not wait, if they are switched on in the settings of the repository. TypeScript 7 is left out until `typescript-eslint` supports it.
+- **Actions** are pinned to a commit, because a tag can be moved.

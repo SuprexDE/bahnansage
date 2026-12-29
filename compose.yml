@@ -2,6 +2,7 @@ name: station-announcer
 
 services:
   website:
+    image: ${IMAGES:-station-announcer}/website:${VERSION:-local}
     build:
       context: .
       dockerfile: deploy/Dockerfile
@@ -20,6 +21,7 @@ services:
     depends_on: [live-trains]
 
   live-trains:
+    image: ${IMAGES:-station-announcer}/live-trains:${VERSION:-local}
     build:
       context: .
       dockerfile: deploy/Dockerfile

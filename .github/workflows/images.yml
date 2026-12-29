@@ -1,0 +1,132 @@
+name: Images
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "43 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: images-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  checks:
+    name: Checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npx --no-install prettier --check .
+      - run: npm run lint
+      - run: npm run typecheck
+
+  images:
+    name: Build and try
+    needs: checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    outputs:
+      version: ${{ steps.names.outputs.version }}
+    env:
+      SITE_URL: ${{ vars.SITE_URL }}
+      VERSION: ${{ github.sha }}-${{ github.run_number }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Name the images
+        id: names
+        run: |
+          echo "IMAGES=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          if [ -z "$SITE_URL" ]; then
+            echo "::warning::SITE_URL is not set, so search engines will not list the website."
+          fi
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Build
+        uses: docker/bake-action@59cb1203cd42bcefd40a1b6d73b589e48c86040e # v7.5.0
+        with:
+          source: .
+          files: compose.yml
+          load: true
+          pull: true
+          provenance: false
+          set: |
+            *.labels.org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            *.labels.org.opencontainers.image.revision=${{ github.sha }}
+            website.cache-from=type=gha,scope=website
+            website.cache-to=type=gha,scope=website,mode=max
+            live-trains.cache-from=type=gha,scope=live-trains
+            live-trains.cache-to=type=gha,scope=live-trains,mode=max
+      - name: Try the images
+        run: scripts/tryImages.sh
+      - name: Pack the images
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        run: docker save "$IMAGES/website:$VERSION" "$IMAGES/live-trains:$VERSION" | gzip > images.tar.gz
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        with:
+          name: images
+          path: images.tar.gz
+          compression-level: 0
+          retention-days: 1
+          overwrite: true
+
+  publish:
+    name: Publish
+    needs: images
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+    env:
+      VERSION: ${{ needs.images.outputs.version }}
+    steps:
+      - name: Name the images
+        run: echo "IMAGES=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: images
+      - run: docker load --input images.tar.gz
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - name: Push this version
+        run: |
+          for image in website live-trains; do
+            docker push "$IMAGES/$image:$VERSION"
+          done
+      - name: Move main to it
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          newest="$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)"
+          if [ "$newest" != "$GITHUB_SHA" ]; then
+            echo "::notice::There is a newer commit, so main stays where it is."
+            exit 0
+          fi
+          for image in website live-trains; do
+            docker tag "$IMAGES/$image:$VERSION" "$IMAGES/$image:main"
+            docker push "$IMAGES/$image:main"
+          done
