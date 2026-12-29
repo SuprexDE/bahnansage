@@ -7,5 +7,5 @@
 !shared
 !server
 !public
-!deploy/Caddyfile
+!deploy/nginx.conf
 **/.DS_Store

@@ -15,6 +15,7 @@ ENV HOST=0.0.0.0
 ENV PORT=8081
 CMD ["node", "server/main.ts"]
 
-FROM caddy:2-alpine AS website
-COPY deploy/Caddyfile /etc/caddy/Caddyfile
+FROM nginx:1.30-alpine AS website
+COPY deploy/nginx.conf /etc/nginx/nginx.conf
 COPY --from=build /build/dist /srv/website
+USER nginx

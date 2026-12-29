@@ -4,7 +4,7 @@
 
 - **Website** (`src`): React, built by Vite into static files. All announcements are built and mixed in the browser.
 - **Live trains** (`server`): a small Node service without dependencies. Node runs its TypeScript directly.
-- **Caddy** (`deploy/Caddyfile`): serves the website, the recordings below `/recordings`, and passes `/api` on.
+- **nginx** (`deploy/nginx.conf`): serves the website, the recordings below `/recordings`, and passes `/api` on. It runs without root and writes no access log. It takes the address of a visitor from `X-Forwarded-For` only when the request comes from a private network, and looks up `live-trains` again every 10 seconds, because the address of that container changes when it is created anew.
 
 ## Design
 
@@ -14,7 +14,7 @@
 
 ## Recordings
 
-- **Address:** `/recordings`, or `VITE_RECORDINGS_URL` when building. Another host has to allow it with CORS, and its address has to be added to `connect-src` in the Caddyfile.
+- **Address:** `/recordings`, or `VITE_RECORDINGS_URL` when building. Another host has to allow it with CORS, and its address has to be added to `connect-src` in `deploy/nginx.conf`.
 - **Reading** (`recordings.ts`): at most 6 files at once, 20 s each, one more try if the server does not answer. A missing or empty file counts as not recorded.
 
 ## Announcements
