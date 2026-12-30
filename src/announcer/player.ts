@@ -32,6 +32,7 @@ import {
 } from "./acoustics/settings";
 import { frenchGongRate, frenchGongSamples } from "./synthesis";
 import { timingOf, type Heard } from "./timing";
+import { changeVolume } from "./volume";
 import { partOfRecording } from "./partOfRecording";
 
 const leadSeconds = 0.05;
@@ -514,6 +515,9 @@ export class AnnouncementPlayer {
       throw new RecordingError("unreadable");
     }
     const recording = await this.#audio().decodeAudioData(bytes);
+    if (clip.voice?.decibels !== undefined) {
+      changeVolume(recording, clip.voice.decibels);
+    }
     return clip.part === undefined
       ? recording
       : partOfRecording(recording, clip.part);

@@ -1,5 +1,10 @@
 # Changes
 
+## Unreleased
+
+- New voice "Berlin bus" with 3,071 stops and 92 announcements
+- Voices can have a volume of their own, so that the buses are as loud as the Berlin U-Bahn
+
 ## 1.2.0
 
 - The GitHub link leads to the project

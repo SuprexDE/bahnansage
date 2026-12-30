@@ -26,6 +26,7 @@ export interface Voice extends RecordingSet {
   id: string;
   name: string;
   badge: string;
+  decibels?: number;
 }
 
 export interface Part {
@@ -207,8 +208,14 @@ function clipOfVoice(voice: Voice, keyFolder: string, row: VoiceRow): Clip[] {
   ];
 }
 
-function withoutClips({ id, name, badge, folder }: Voice): Voice {
-  return { id, name, badge, folder };
+function withoutClips({ id, name, badge, folder, decibels }: Voice): Voice {
+  return {
+    id,
+    name,
+    badge,
+    folder,
+    ...(decibels !== undefined && { decibels }),
+  };
 }
 
 const loadedVoices: readonly FurtherVoice[] = furtherVoices.voices;
