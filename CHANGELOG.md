@@ -1,6 +1,6 @@
 # Changes
 
-## Unreleased
+## 1.2.0
 
 - The GitHub link leads to the project
 - The doors of the trains in the background close with a signal
