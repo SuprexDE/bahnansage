@@ -890,6 +890,7 @@ export function Announcer() {
               language={boardChain?.language ?? "dt"}
               playing={state.playing}
               isOnAir={state.isPlaying}
+              fault={state.fault}
               level={player.level}
               isFolded={isFolded}
               onFold={fold}

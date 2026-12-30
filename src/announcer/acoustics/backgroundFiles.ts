@@ -6,4 +6,5 @@ export const backgroundFiles = {
   arriving: "Vol 4/21 U-Bahnhof-ankommender Zug.mp3",
   departing: "Vol 4/20 U-Bahnhof-Abfahrender Zug.mp3",
   passing: "Vol 4/24 Hupend vorbeifahrender Personenzu.mp3",
+  doorsShut: "Vol 4/56 Schließen eines Garagentors (manu.mp3",
 } as const;

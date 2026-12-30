@@ -46,7 +46,7 @@ export const trains: Record<TrainMove, Sound> = {
   },
   departing: {
     path: backgroundFiles.departing,
-    from: 0,
+    from: 6,
     to: 31,
     loudness: 1.9,
   },
@@ -56,6 +56,19 @@ export const trains: Record<TrainMove, Sound> = {
     to: 9.5,
     loudness: 1.4,
   },
+};
+
+export const doorsShut: Sound = {
+  path: backgroundFiles.doorsShut,
+  from: 4.6,
+  to: 5.7,
+  loudness: 0.5,
+};
+
+export const doorsCloseAfter: Record<TrainMove, number | null> = {
+  arriving: 21,
+  departing: 0.8,
+  passing: null,
 };
 
 const signs: readonly [TrainMove, RegExp][] = [

@@ -5,9 +5,17 @@ import {
   pathsOf,
   type Voice,
 } from "./catalogue";
-import type { Block, ClipBlock } from "./model";
+import { isGong, type Block, type ClipBlock } from "./model";
 import { RecordingError, Recordings } from "./recordings";
-import { Background, endlessLoop } from "./acoustics/background";
+import { Background, doorsShutOf, endlessLoop } from "./acoustics/background";
+import {
+  directLine,
+  faultOf,
+  faultyLine,
+  playbackOf,
+} from "./acoustics/faults";
+import { sourcesOf } from "./acoustics/hanging";
+import { plugOf, type Plug } from "./acoustics/plug";
 import { acousticsOf, limiterOf, type Acoustics } from "./acoustics/room";
 import {
   beds,
@@ -16,7 +24,12 @@ import {
   trains,
   type Sound,
 } from "./acoustics/scenes";
-import { noisyPlaceOf, type SoundSettings } from "./acoustics/settings";
+import {
+  noisyPlaceOf,
+  roomOf,
+  type Fault,
+  type SoundSettings,
+} from "./acoustics/settings";
 import { frenchGongRate, frenchGongSamples } from "./synthesis";
 import { timingOf, type Heard } from "./timing";
 import { partOfRecording } from "./partOfRecording";
@@ -34,6 +47,7 @@ type Problem = "offline" | "unreadable";
 export interface PlayerState {
   playing: string | null;
   isPlaying: boolean;
+  fault: Fault | null;
   isBackgroundAudible: boolean;
   isStationOpen: boolean;
   sounds: ReadonlyMap<string, SoundState>;
@@ -53,7 +67,8 @@ interface Failure {
 }
 
 interface Run {
-  sources: AudioBufferSourceNode[];
+  fault: Fault | null;
+  sources: AudioScheduledSourceNode[];
   finish: () => void;
 }
 
@@ -109,7 +124,11 @@ export class AnnouncementPlayer {
   #context: AudioContext | null = null;
   #voice: AnalyserNode | null = null;
   #acoustics: Acoustics | null = null;
-  #sound: SoundSettings = { place: "recording", hasBackground: false };
+  #sound: SoundSettings = {
+    place: "recording",
+    loudspeaker: "working",
+    hasBackground: false,
+  };
   #isStationOpen = false;
   readonly #background = new Background(
     (sound) => this.stationSound(sound),
@@ -120,6 +139,7 @@ export class AnnouncementPlayer {
   readonly #stationSounds = new Map<string, Promise<AudioBuffer | null>>();
   #stationRecordings: Recordings | null = null;
   #limiter: DynamicsCompressorNode | null = null;
+  #plug: Plug | null = null;
   #speaker: GainNode | null = null;
   #volume = 1;
   #run: Run | null = null;
@@ -138,6 +158,7 @@ export class AnnouncementPlayer {
     this.#snapshot ??= {
       playing: this.#playing,
       isPlaying: this.#run !== null,
+      fault: this.#run?.fault ?? null,
       isBackgroundAudible: this.#background.isAudible,
       isStationOpen: this.#isStationOpen,
       sounds: this.#soundStates(),
@@ -188,7 +209,9 @@ export class AnnouncementPlayer {
     this.#forgetOldFailures();
     this.#prepareScene(blocks);
     return new Promise((finish) => {
-      const run: Run = { sources: [], finish };
+      const isOnlyListening = blocks.length < 2;
+      const fault = isOnlyListening ? null : faultOf(this.#sound.loudspeaker);
+      const run: Run = { fault, sources: [], finish };
       this.#run = run;
       this.#changed();
       void heardOf(this, blocks).then((heard) => {
@@ -279,7 +302,10 @@ export class AnnouncementPlayer {
 
   setSound(sound: SoundSettings): void {
     const before = this.#sound;
-    const isMoving = before.place !== sound.place;
+    const isMoving =
+      before.place !== sound.place ||
+      roomOf(before) !== roomOf(sound) ||
+      (before.loudspeaker === "working") !== (sound.loudspeaker === "working");
     const isChanging = isMoving || before.hasBackground !== sound.hasBackground;
     this.#sound = sound;
     if (isMoving && this.#context !== null && this.#voice !== null) {
@@ -355,6 +381,29 @@ export class AnnouncementPlayer {
     return this.#limiter;
   }
 
+  #turnPlug(context: AudioContext, begin: number, seconds: number): void {
+    const plug = plugOf(context, begin, seconds);
+    const limiter = this.#limiterOf(context);
+    limiter.disconnect();
+    limiter.connect(plug.input);
+    plug.output.connect(this.#speakerOf(context));
+    this.#plug = plug;
+  }
+
+  #plugBackIn(): void {
+    if (this.#plug === null || this.#context === null) {
+      return;
+    }
+    const limiter = this.#limiterOf(this.#context);
+    limiter.disconnect();
+    limiter.connect(this.#speakerOf(this.#context));
+    this.#plug.sources.forEach((source) => {
+      source.stop();
+    });
+    this.#plug.output.disconnect();
+    this.#plug = null;
+  }
+
   #enterStation(): void {
     const place = noisyPlaceOf(this.#sound);
     if (!this.#isStationOpen || place === null) {
@@ -374,6 +423,7 @@ export class AnnouncementPlayer {
     const move = trainMoveOf(blocks);
     if (move !== null) {
       void this.stationSound(trains[move]);
+      void doorsShutOf((sound) => this.stationSound(sound), move);
     }
   }
 
@@ -408,10 +458,10 @@ export class AnnouncementPlayer {
   #enterPlace(context: AudioContext, voice: AnalyserNode): void {
     voice.disconnect();
     this.#acoustics?.output.disconnect();
-    this.#acoustics = acousticsOf(context, this.#sound.place);
+    this.#acoustics = acousticsOf(context, roomOf(this.#sound));
     voice.connect(this.#acoustics.input);
     this.#acoustics.output.connect(
-      this.#sound.place === "recording"
+      this.#sound.place === "recording" && this.#sound.loudspeaker === "working"
         ? this.#speakerOf(context)
         : this.#limiterOf(context),
     );
@@ -503,23 +553,38 @@ export class AnnouncementPlayer {
     }
     const context = this.#audio();
     const voice = this.#voiceOf(context);
-    const { starts, end } = timingOf(heard);
+    const { pieces, end } = playbackOf(run.fault, heard, timingOf(heard));
     const begin = context.currentTime + leadSeconds;
-    heard.forEach(({ buffer }, index) => {
-      const source = context.createBufferSource();
-      source.buffer = buffer;
-      source.connect(voice);
-      source.onended = () => {
-        const next = heard[index + 1];
-        if (next === undefined) {
-          this.#finish(run);
-        } else {
-          this.#playing = next.block.id;
-          this.#changed();
-        }
-      };
-      source.start(begin + (starts[index] ?? 0));
-      run.sources.push(source);
+    const line =
+      run.fault === null
+        ? directLine(voice)
+        : faultyLine(context, run.fault, { begin, end: begin + end }, voice);
+    run.sources.push(...line.sources);
+    if (run.fault === "plug") {
+      this.#turnPlug(context, begin, end);
+    }
+    heard.forEach(({ block, buffer }, index) => {
+      const sources = sourcesOf(
+        context,
+        buffer,
+        pieces[index] ?? [],
+        begin,
+        isGong(block) ? line.gong : line.speech,
+        line.hall,
+      );
+      const last = sources.at(-1);
+      if (last !== undefined) {
+        last.onended = () => {
+          const next = heard[index + 1];
+          if (next === undefined) {
+            this.#finish(run);
+          } else {
+            this.#playing = next.block.id;
+            this.#changed();
+          }
+        };
+      }
+      run.sources.push(...sources);
     });
     this.#playScene(context, heard, begin + end);
     this.#playing = first.block.id;
@@ -527,6 +592,7 @@ export class AnnouncementPlayer {
   }
 
   #finish(run: Run): void {
+    this.#plugBackIn();
     this.#run = null;
     this.#playing = null;
     this.#changed();

@@ -1,15 +1,33 @@
-import { beds, trains, type Sound, type TrainMove } from "./scenes";
+import {
+  beds,
+  doorsCloseAfter,
+  doorsShut,
+  trains,
+  type Sound,
+  type TrainMove,
+} from "./scenes";
+import { doorSignalOf } from "./doorSignal";
 import type { NoisyPlace } from "./settings";
 
 const loopOverlap = 2;
 const fadeIn = 0.8;
 const fadeOut = 3;
 const trainFade = 1.5;
+const doorFade = 0.03;
 const trainAfterSpeech = 1.2;
 const quickFade = 0.4;
 const longestStay = 24 * 60 * 60;
 
 export type LoadSound = (sound: Sound) => Promise<AudioBuffer | null>;
+
+export async function doorsShutOf(
+  load: LoadSound,
+  move: TrainMove | null,
+): Promise<AudioBuffer | null> {
+  return move === null || doorsCloseAfter[move] === null
+    ? null
+    : load(doorsShut);
+}
 
 export function endlessLoop(
   context: BaseAudioContext,
@@ -95,6 +113,25 @@ export function sceneEnd(speechEnd: number, move: TrainMove | null): number {
   return trainStart(speechEnd) + to - from + fadeOut / 2;
 }
 
+function startSound(
+  context: BaseAudioContext,
+  output: AudioNode,
+  recording: AudioBuffer,
+  { from, to, loudness }: Sound,
+  at: number,
+  fade: number,
+): Playing {
+  const seconds = Math.min(to, recording.duration) - from;
+  const playing = connected(context, output, recording);
+  const { gain } = playing.gain;
+  gain.setValueAtTime(0, at);
+  gain.linearRampToValueAtTime(loudness, at + fade);
+  gain.setValueAtTime(loudness, at + seconds - fade);
+  gain.linearRampToValueAtTime(0, at + seconds);
+  playing.source.start(at, from, seconds);
+  return playing;
+}
+
 export function startTrain(
   context: BaseAudioContext,
   output: AudioNode,
@@ -102,16 +139,39 @@ export function startTrain(
   move: TrainMove,
   at: number,
 ): Playing {
-  const { from, to, loudness } = trains[move];
-  const seconds = Math.min(to, recording.duration) - from;
-  const playing = connected(context, output, recording);
-  const { gain } = playing.gain;
-  gain.setValueAtTime(0, at);
-  gain.linearRampToValueAtTime(loudness, at + trainFade);
-  gain.setValueAtTime(loudness, at + seconds - trainFade);
-  gain.linearRampToValueAtTime(0, at + seconds);
-  playing.source.start(at, from, seconds);
-  return playing;
+  return startSound(context, output, recording, trains[move], at, trainFade);
+}
+
+export function startDoors(
+  context: BaseAudioContext,
+  output: AudioNode,
+  shut: AudioBuffer | null,
+  move: TrainMove,
+  trainAt: number,
+): Train[] {
+  const after = doorsCloseAfter[move];
+  if (after === null) {
+    return [];
+  }
+  const at = trainAt + after;
+  const signal = doorSignalOf(context);
+  const signalled = connected(context, output, signal);
+  signalled.gain.gain.value = 1;
+  signalled.source.start(at);
+  const signals = [{ playing: signalled, at }];
+  if (shut === null) {
+    return signals;
+  }
+  const shutAt = at + signal.duration;
+  const playing = startSound(
+    context,
+    output,
+    shut,
+    doorsShut,
+    shutAt,
+    doorFade,
+  );
+  return [...signals, { playing, at: shutAt }];
 }
 
 function fadeTo(
@@ -167,9 +227,10 @@ export class Background {
   ): Promise<void> {
     this.#scene += 1;
     const scene = this.#scene;
-    const [, recording] = await Promise.all([
+    const [, recording, shut] = await Promise.all([
       this.#keepBed(context, output, place),
       move === null ? null : this.#load(trains[move]),
+      doorsShutOf(this.#load, move),
     ]);
     if (scene !== this.#scene) {
       return;
@@ -180,6 +241,9 @@ export class Background {
     if (recording !== null && heardMove !== null) {
       const playing = startTrain(context, output, recording, heardMove, at);
       this.#follow({ playing, at });
+      startDoors(context, output, shut, heardMove, at).forEach((door) => {
+        this.#follow(door);
+      });
     }
     if (this.#bed !== null && !this.#isStaying) {
       const end = Math.max(sceneEnd(speechEnd, heardMove), now + fadeOut);

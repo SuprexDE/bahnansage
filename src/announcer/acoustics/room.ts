@@ -1,3 +1,10 @@
+import {
+  connectInARow,
+  filterOf,
+  gainOf,
+  overdriven,
+  repeatableNoise,
+} from "./nodes";
 import type { NoisyPlace, Place } from "./settings";
 
 interface Loudspeaker {
@@ -74,14 +81,6 @@ const tailLoudness = 0.32;
 const headroom = 0.8;
 const quietEnding = Math.log(1000);
 
-function repeatableNoise(seed: number): () => number {
-  let state = seed;
-  return () => {
-    state = (Math.imul(state, 1_664_525) + 1_013_904_223) >>> 0;
-    return state / 0x8000_0000 - 1;
-  };
-}
-
 function addReflections(
   samples: Float32Array,
   room: Room,
@@ -132,28 +131,6 @@ function impulseOf(context: BaseAudioContext, room: Room): AudioBuffer {
   return impulse;
 }
 
-function overdriven(drive: number): Float32Array<ArrayBuffer> {
-  const steps = 1025;
-  return Float32Array.from({ length: steps }, (_, index) => {
-    const level = (2 * index) / (steps - 1) - 1;
-    return Math.tanh(level * drive) / Math.tanh(drive);
-  });
-}
-
-function filterOf(
-  context: BaseAudioContext,
-  type: BiquadFilterType,
-  hertz: number,
-  gain = 0,
-): BiquadFilterNode {
-  const filter = context.createBiquadFilter();
-  filter.type = type;
-  filter.frequency.value = Math.min(hertz, context.sampleRate / 2);
-  filter.Q.value = 0.8;
-  filter.gain.value = gain;
-  return filter;
-}
-
 function hornOf(context: BaseAudioContext, room: Room): AudioNode[] {
   const shaper = context.createWaveShaper();
   shaper.curve = overdriven(room.drive);
@@ -164,18 +141,6 @@ function hornOf(context: BaseAudioContext, room: Room): AudioNode[] {
     filterOf(context, "peaking", 1900, room.presence),
     filterOf(context, "lowpass", room.highest),
   ];
-}
-
-function gainOf(context: BaseAudioContext, loudness: number): GainNode {
-  const gain = context.createGain();
-  gain.gain.value = loudness;
-  return gain;
-}
-
-function connectInARow(nodes: readonly AudioNode[]): void {
-  nodes.slice(1).forEach((node, index) => {
-    nodes[index]?.connect(node);
-  });
 }
 
 export function limiterOf(context: BaseAudioContext): DynamicsCompressorNode {
@@ -190,6 +155,15 @@ export function limiterOf(context: BaseAudioContext): DynamicsCompressorNode {
 
 export function secondsOfEcho(place: Place): number {
   return place === "recording" ? 0 : rooms[place].seconds + 0.25;
+}
+
+export function reverbOf(
+  context: BaseAudioContext,
+  place: NoisyPlace,
+): ConvolverNode {
+  const reverb = context.createConvolver();
+  reverb.buffer = impulseOf(context, rooms[place]);
+  return reverb;
 }
 
 export interface Acoustics {
@@ -211,8 +185,7 @@ export function acousticsOf(
   const output = gainOf(context, headroom);
   connectInARow([input, ...hornOf(context, room), spoken, output]);
 
-  const air = context.createConvolver();
-  air.buffer = impulseOf(context, room);
+  const air = reverbOf(context, place);
   connectInARow([spoken, air, gainOf(context, room.wet), output]);
 
   for (const { after, loudness, side } of room.loudspeakers) {

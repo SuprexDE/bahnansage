@@ -5,7 +5,13 @@ import {
   fileCommands,
   type CommandRuns,
 } from "./commands";
-import { placeNames, places, type SoundSettings } from "./acoustics/settings";
+import {
+  loudspeakerNames,
+  loudspeakers,
+  placeNames,
+  places,
+  type SoundSettings,
+} from "./acoustics/settings";
 import { Icon } from "./glyphs";
 
 interface CommandBarProps {
@@ -27,6 +33,15 @@ function soundMenu(
       checked: place === sound.place,
       onClick: () => {
         onSound({ ...sound, place });
+      },
+    })),
+    { type: "separator" },
+    ...loudspeakers.map((loudspeaker) => ({
+      label: loudspeakerNames[loudspeaker],
+      radio: true,
+      checked: loudspeaker === sound.loudspeaker,
+      onClick: () => {
+        onSound({ ...sound, loudspeaker });
       },
     })),
     { type: "separator" },
@@ -97,7 +112,7 @@ export function CommandBar({
           type="button"
           aria-haspopup="menu"
           className="ab-place"
-          title="Where the loudspeakers hang"
+          title="Where the loudspeakers hang and how well they work"
           onClick={({ currentTarget }) => {
             const { left, bottom } = currentTarget.getBoundingClientRect();
             openContextMenu(

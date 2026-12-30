@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import type { Fault } from "../acoustics/settings";
 import { useReducedMotion } from "./useReducedMotion";
 
 const attack = 0.55;
@@ -40,9 +41,11 @@ function showWave(
 
 export function WallSpeaker({
   isOnAir,
+  fault,
   level,
 }: {
   isOnAir: boolean;
+  fault: Fault | null;
   level: () => number;
 }) {
   const horn = useRef<SVGGElement>(null);
@@ -81,6 +84,7 @@ export function WallSpeaker({
     <svg
       className="ansage-board-speaker"
       viewBox="0 0 80 50"
+      data-fault={fault ?? undefined}
       aria-hidden="true"
     >
       <defs>
@@ -134,6 +138,19 @@ export function WallSpeaker({
           ry="16"
         />
       </g>
+      {fault === "hanging" && (
+        <path
+          className="ansage-board-hourglass"
+          d="M42 4h14M42 24h14M44 4c0 7 10 13 10 20M54 4c0 7 -10 13 -10 20"
+        />
+      )}
+      {(fault === "broken" || fault === "overloaded" || fault === "plug") && (
+        <g className="ansage-board-sparks">
+          <path d="M58 14l-3 -6l5 1l-2 -7" />
+          <path d="M66 36l4 4l-5 2l4 6" />
+          <path d="M48 34l-4 5l5 1l-4 7" />
+        </g>
+      )}
     </svg>
   );
 }

@@ -54,3 +54,7 @@ export function clipOf(block: Block | undefined): Clip | null {
 export function copyOf<T extends Block>(block: T): T {
   return { ...block, id: newId() };
 }
+
+export function isGong(block: Block): boolean {
+  return clipOf(block)?.group === "gongs";
+}

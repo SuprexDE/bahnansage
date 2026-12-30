@@ -238,6 +238,7 @@ export function LiveView({
         language={spoken.language}
         playing={state.playing}
         isOnAir={state.isPlaying}
+        fault={state.fault}
         level={player.level}
         isFolded={isFolded}
         onFold={onFold}

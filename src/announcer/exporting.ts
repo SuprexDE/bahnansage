@@ -1,15 +1,26 @@
 import { clipWith, folded, frenchGong, type Group } from "./catalogue";
-import type { Block } from "./model";
+import { isGong, type Block } from "./model";
 import {
+  doorsShutOf,
   endBed,
   sceneEnd,
   startBed,
+  startDoors,
   startTrain,
   trainStart,
 } from "./acoustics/background";
+import {
+  directLine,
+  faultOf,
+  faultyLine,
+  playbackOf,
+  secondsOfHall,
+} from "./acoustics/faults";
+import { sourcesOf } from "./acoustics/hanging";
+import { plugOf } from "./acoustics/plug";
 import { acousticsOf, limiterOf, secondsOfEcho } from "./acoustics/room";
 import { beds, trainMoveOf, trains } from "./acoustics/scenes";
-import { noisyPlaceOf, type SoundSettings } from "./acoustics/settings";
+import { noisyPlaceOf, roomOf, type SoundSettings } from "./acoustics/settings";
 import { heardOf, type AnnouncementPlayer } from "./player";
 import { frenchGongRate } from "./synthesis";
 import { timingOf } from "./timing";
@@ -35,23 +46,26 @@ export async function exportedWav(
   const { place } = sound;
   const noisyPlace = noisyPlaceOf(sound);
   const move = noisyPlace === null ? null : trainMoveOf(blocks);
-  const [heard, bed, train] = await Promise.all([
+  const fault = faultOf(sound.loudspeaker);
+  const [heard, bed, train, shut] = await Promise.all([
     heardOf(player, blocks),
     noisyPlace === null ? null : player.stationSound(beds[noisyPlace]),
     move === null ? null : player.stationSound(trains[move]),
+    doorsShutOf((wantedSound) => player.stationSound(wantedSound), move),
   ]);
   const spoken = heard.filter(({ block }) => block.kind === "clip");
   if (spoken.length === 0) {
     return null;
   }
-  const isPlain = place === "recording";
+  const isPlain = place === "recording" && fault === null;
   const isStationVoice = wanted.every(
     ({ key }) => key !== frenchGong && clipWith(key)?.voice === null,
   );
   const rate = isPlain && isStationVoice ? stationVoiceRate : frenchGongRate;
-  const { starts, end } = timingOf(heard);
+  const { pieces, end } = playbackOf(fault, heard, timingOf(heard));
   const heardMove = train === null ? null : move;
-  const quiet = end + secondsOfEcho(place);
+  const quiet =
+    end + Math.max(secondsOfEcho(roomOf(sound)), secondsOfHall(fault));
   const isSceneHeard = bed !== null || train !== null;
   const seconds = isSceneHeard
     ? Math.max(quiet, sceneEnd(end, heardMove))
@@ -61,10 +75,16 @@ export async function exportedWav(
     Math.ceil(seconds * rate),
     rate,
   );
-  const acoustics = acousticsOf(context, place);
+  const acoustics = acousticsOf(context, roomOf(sound));
   const output = isPlain ? context.destination : limiterOf(context);
   if (output !== context.destination) {
-    output.connect(context.destination);
+    if (fault === "plug") {
+      const plug = plugOf(context, 0, end);
+      output.connect(plug.input);
+      plug.output.connect(context.destination);
+    } else {
+      output.connect(context.destination);
+    }
   }
   acoustics.output.connect(output);
   if (bed !== null && noisyPlace !== null) {
@@ -73,12 +93,22 @@ export async function exportedWav(
   }
   if (train !== null && heardMove !== null) {
     startTrain(context, output, train, heardMove, trainStart(end));
+    startDoors(context, output, shut, heardMove, trainStart(end));
   }
-  heard.forEach(({ buffer }, index) => {
-    const source = context.createBufferSource();
-    source.buffer = buffer;
-    source.connect(acoustics.input);
-    source.start(starts[index] ?? 0);
+  const { input } = acoustics;
+  const line =
+    fault === null
+      ? directLine(input)
+      : faultyLine(context, fault, { begin: 0, end }, input);
+  heard.forEach(({ block, buffer }, index) => {
+    sourcesOf(
+      context,
+      buffer,
+      pieces[index] ?? [],
+      0,
+      isGong(block) ? line.gong : line.speech,
+      line.hall,
+    );
   });
   const rendered = await context.startRendering();
   return {

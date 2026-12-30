@@ -11,6 +11,7 @@ import {
 import { boardWords } from "./boardWords";
 import { FlapRow } from "./FlapRow";
 import { useReducedMotion } from "./useReducedMotion";
+import type { Fault } from "../acoustics/settings";
 import { WallSpeaker } from "./WallSpeaker";
 import "./board.css";
 
@@ -40,6 +41,7 @@ interface SplitFlapBoardProps {
   language: Language;
   playing: string | null;
   isOnAir: boolean;
+  fault: Fault | null;
   level: () => number;
   isFolded: boolean;
   onFold: () => void;
@@ -50,6 +52,7 @@ export const SplitFlapBoard = memo(function SplitFlapBoard({
   language,
   playing,
   isOnAir,
+  fault,
   level,
   isFolded,
   onFold,
@@ -115,7 +118,9 @@ export const SplitFlapBoard = memo(function SplitFlapBoard({
           >
             ON AIR
           </span>
-          {!isFolded && <WallSpeaker isOnAir={isOnAir} level={level} />}
+          {!isFolded && (
+            <WallSpeaker isOnAir={isOnAir} fault={fault} level={level} />
+          )}
         </div>
         <button
           type="button"

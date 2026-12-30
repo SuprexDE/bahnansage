@@ -222,6 +222,59 @@
   stroke-linecap: round;
 }
 
+.ansage-board-speaker[data-fault="broken"] {
+  transform: rotate(-9deg);
+}
+
+.ansage-board-hourglass {
+  fill: none;
+  stroke: #ffe98a;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ansage-board-sparks path {
+  fill: none;
+  stroke: #ffe98a;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  animation: ansage-board-spark 0.7s steps(1) infinite;
+}
+
+.ansage-board-sparks path:nth-child(2) {
+  animation-delay: -0.45s;
+}
+
+.ansage-board-sparks path:nth-child(3) {
+  animation-delay: -0.2s;
+}
+
+@keyframes ansage-board-spark {
+  0% {
+    opacity: 1;
+  }
+
+  18% {
+    opacity: 0;
+  }
+
+  30% {
+    opacity: 0.8;
+  }
+
+  42% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ansage-board-sparks path {
+    animation: none;
+  }
+}
+
 .ansage-board-arm {
   fill: none;
   stroke: #8d97a5;
