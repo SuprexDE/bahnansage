@@ -124,7 +124,7 @@ export function DepartureScreen({
             <span className="screen-time" aria-hidden="true">
               {!row.isJoinedToPrevious && (
                 <>
-                  <i data-leaving={row.isLeaving ? true : undefined} />
+                  <i data-leaving={row.leaving ?? undefined} />
                   <span>{row.time}</span>
                   {row.expected !== "" && <b>{row.expected}</b>}
                 </>

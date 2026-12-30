@@ -14,11 +14,13 @@ import { fullVias } from "../live/vias";
 
 export type TrainKind = "city" | "long" | "regional";
 
+export type Leaving = "soon" | "now";
+
 export interface ScreenRow {
   key: string;
   kind: TrainKind;
   isCancelled: boolean;
-  isLeaving: boolean;
+  leaving: Leaving | null;
   time: string;
   expected: string;
   delay: number;
@@ -34,7 +36,8 @@ export interface ScreenRow {
 }
 
 const minutesPerDay = 24 * 60;
-const leavingMinutes = 5;
+const leavingSoonMinutes = 5;
+const leavingNowMinutes = 3;
 const explainedDelay = 5;
 const delayStep = 5;
 
@@ -70,6 +73,14 @@ function badgeOf(train: LiveTrain): string {
   return kindOf(train) === "city"
     ? name
     : name.replace(/^([A-Z]+)(\d+)$/i, "$1 $2");
+}
+
+function leavingOf(train: LiveTrain, minute: number): Leaving | null {
+  const minutes = minutesUntilDeparture(train, minute);
+  if (train.is_cancelled || minutes > leavingSoonMinutes) {
+    return null;
+  }
+  return minutes <= leavingNowMinutes ? "now" : "soon";
 }
 
 function messageOf(
@@ -194,9 +205,7 @@ export function screenRows(
         key: keyOf(train),
         kind: kindOf(train),
         isCancelled: train.is_cancelled,
-        isLeaving:
-          !train.is_cancelled &&
-          minutesUntilDeparture(train, minute) <= leavingMinutes,
+        leaving: leavingOf(train, minute),
         time: scheduled,
         expected:
           delay > 0 && !train.is_cancelled ? later(scheduled, delay) : "",

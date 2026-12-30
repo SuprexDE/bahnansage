@@ -172,14 +172,26 @@
 
 .screen-time > i {
   flex: none;
+  box-sizing: border-box;
   width: calc(var(--unit) * 0.7);
   height: calc(var(--unit) * 0.7);
   margin-right: calc(var(--unit) * 0.7);
   border-radius: 50%;
 }
 
-.screen-time > i[data-leaving] {
+.screen-time > i[data-leaving="soon"] {
+  border: calc(var(--unit) * 0.13) solid #fff;
+}
+
+.screen-time > i[data-leaving="now"] {
   background: #fff;
+  animation: screen-leaving 1s steps(1) infinite;
+}
+
+@keyframes screen-leaving {
+  50% {
+    opacity: 0;
+  }
 }
 
 .screen-time > b {
@@ -365,7 +377,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .screen-messages p {
+  .screen-messages p,
+  .screen-time > i[data-leaving="now"] {
     animation: none;
   }
 }
