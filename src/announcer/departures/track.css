@@ -137,7 +137,7 @@
 }
 
 .departures[data-look="track"] {
-  font-family: "Titillium Web", "Open Sans", Arial, sans-serif;
+  font-family: Bahnschrift, "Titillium Web", "Open Sans", Arial, sans-serif;
 }
 
 .departures[data-look="track"] .track-case {
