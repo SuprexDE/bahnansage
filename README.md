@@ -15,7 +15,7 @@ Every recording is a block, and blocks click together into sentences.
 - **Sounds like a station:** open platform, station hall or underground station
 - **Export** an announcement as WAV
 
-![Split-flap departure board on the whole screen](docs/images/board.jpg)
+![Blue departure board of a station hall on the whole screen](docs/images/board.jpg)
 
 ## Start
 

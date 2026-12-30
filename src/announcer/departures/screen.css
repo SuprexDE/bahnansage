@@ -1,58 +1,7 @@
 .departures[data-look="hall"] {
   --blue: #1d2bbd;
-  gap: 0;
-  padding: env(safe-area-inset-top) env(safe-area-inset-right)
-    env(safe-area-inset-bottom) env(safe-area-inset-left);
   background: var(--blue);
   font-family: "Titillium Web", "Open Sans", Arial, sans-serif;
-  color: #fff;
-}
-
-.departures[data-look="hall"][data-idle] {
-  cursor: none;
-}
-
-.departures[data-look="hall"] > header,
-.departures[data-look="hall"] > footer {
-  position: absolute;
-  right: 0;
-  z-index: 1;
-  padding: 10px 14px;
-  background: var(--blue);
-  color: #fff;
-  transition: opacity 0.3s;
-}
-
-.departures[data-look="hall"] > header {
-  top: 0;
-}
-
-.departures[data-look="hall"] > footer {
-  bottom: 0;
-}
-
-.departures[data-look="hall"][data-idle]
-  > :is(header, footer:not([data-problem])):not(:has(:focus-visible)) {
-  opacity: 0;
-  pointer-events: none;
-}
-
-.departures[data-look="hall"] h2 {
-  flex: 0 1 auto;
-  font-size: 20px;
-}
-
-.departures[data-look="hall"] button {
-  border-color: #fff;
-  border-radius: 2px;
-  background: transparent;
-  box-shadow: none;
-  color: #fff;
-}
-
-.departures[data-look="hall"] button[aria-pressed="true"] {
-  background: #fff;
-  color: var(--blue);
 }
 
 .screen {
@@ -328,12 +277,6 @@
   margin: 0;
   padding: 0.15em 0;
   animation: screen-messages linear infinite;
-}
-
-@keyframes screen-messages {
-  to {
-    transform: translateX(-50%);
-  }
 }
 
 .screen[data-narrow] .screen-row {

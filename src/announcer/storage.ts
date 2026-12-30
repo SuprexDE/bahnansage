@@ -237,7 +237,7 @@ export function keepStation(file: string): void {
 
 export function loadBoardLook(): BoardLook {
   const kept = browserStorage.getItem(boardLookKey);
-  return allBoardLooks.find((look) => look === kept) ?? "flaps";
+  return allBoardLooks.find((look) => look === kept) ?? "classic";
 }
 
 export function keepBoardLook(look: BoardLook): void {

@@ -4,7 +4,7 @@
 
 - New voice "Berlin bus" with 3,071 stops and 92 announcements
 - Voices can have a volume of their own, so that the buses are as loud as the Berlin U-Bahn
-- The full-screen departure board can also look like the blue displays in the halls of large German stations
+- The full-screen departure board looks like the blue displays of German stations: the older ones with LCD or the new ones with LED in the hall, and two kinds of displays at the track. They replace the split-flap board on the whole screen
 
 ## 1.2.0
 

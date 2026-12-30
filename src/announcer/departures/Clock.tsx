@@ -1,13 +1,16 @@
 import { useEffect, useState } from "react";
 
 const clockMs = 1000;
-const minuteLetters = 5;
 
 function berlinClock(): string {
-  return new Date().toLocaleTimeString("en-GB", { timeZone: "Europe/Berlin" });
+  return new Date().toLocaleTimeString("en-GB", {
+    timeZone: "Europe/Berlin",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 }
 
-export function Clock({ hasSeconds }: { hasSeconds: boolean }) {
+export function Clock() {
   const [time, setTime] = useState(berlinClock);
   useEffect(() => {
     const ticking = setInterval(() => {
@@ -17,5 +20,5 @@ export function Clock({ hasSeconds }: { hasSeconds: boolean }) {
       clearInterval(ticking);
     };
   }, []);
-  return <time>{hasSeconds ? time : time.slice(0, minuteLetters)}</time>;
+  return <time>{time}</time>;
 }

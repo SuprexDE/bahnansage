@@ -3,12 +3,12 @@ import { createPortal } from "react-dom";
 import type { LiveTrain } from "../../../shared/liveTrains";
 import { leaveFullScreen } from "../../ui/fullScreen";
 import { useWakeLock } from "../../ui/useWakeLock";
-import type { Language } from "../catalogue";
 import { keepBoardLook, loadBoardLook } from "../storage";
-import { allBoardLooks, boardLooks } from "./boardLooks";
-import { Clock } from "./Clock";
-import { DepartureFlaps } from "./DepartureFlaps";
+import { allBoardLooks, boardLooks, isTrackLook } from "./boardLooks";
+import { ClassicScreen } from "./ClassicScreen";
 import { DepartureScreen } from "./DepartureScreen";
+import { TrackDisplay } from "./TrackDisplay";
+import { tracksOf, trackOf } from "./tracks";
 import { useIdle } from "./useIdle";
 import "../board/board.css";
 import "./departures.css";
@@ -16,7 +16,6 @@ import "./departures.css";
 interface DepartureBoardProps {
   trains: readonly LiveTrain[];
   stationName: string;
-  language: Language;
   minute: number;
   announced: string | null;
   isAutomatic: boolean;
@@ -29,7 +28,6 @@ interface DepartureBoardProps {
 export function DepartureBoard({
   trains,
   stationName,
-  language,
   minute,
   announced,
   isAutomatic,
@@ -40,7 +38,13 @@ export function DepartureBoard({
 }: DepartureBoardProps) {
   const root = useRef<HTMLDivElement>(null);
   const [look, setLook] = useState(loadBoardLook);
+  const [picked, setPicked] = useState<string | null>(null);
   const isIdle = useIdle();
+  const tracks = tracksOf(trains);
+  const next = trains.find(
+    (train) => train.departure !== null && train.platform !== null,
+  );
+  const track = picked ?? (next === undefined ? null : trackOf(next)) ?? "";
   useWakeLock();
 
   const close = useEffectEvent(onClose);
@@ -83,10 +87,9 @@ export function DepartureBoard({
       data-look={look}
       data-idle={isIdle ? true : undefined}
     >
-      <header>
+      <header className="ab-commands" role="toolbar" aria-label="Commands">
         <h2>{stationName}</h2>
-        {look === "flaps" && <Clock hasSeconds />}
-        <div className="departures-looks" role="group" aria-label="Look">
+        <div className="ab-segments" role="group" aria-label="Look">
           {allBoardLooks.map((offered) => (
             <button
               key={offered}
@@ -101,33 +104,46 @@ export function DepartureBoard({
             </button>
           ))}
         </div>
-        <button type="button" aria-pressed={isAutomatic} onClick={onAutomatic}>
+        {isTrackLook(look) && tracks.length > 0 && (
+          <select
+            aria-label="Track"
+            value={track}
+            onChange={({ target }) => {
+              setPicked(target.value);
+            }}
+          >
+            {[...new Set([...tracks, track])].map((offered) => (
+              <option key={offered} value={offered}>
+                Track {offered}
+              </option>
+            ))}
+          </select>
+        )}
+        <button
+          type="button"
+          className="ab-button"
+          aria-pressed={isAutomatic}
+          onClick={onAutomatic}
+        >
           Announce by itself
         </button>
         <button
           type="button"
-          aria-label="Close"
-          title="Close"
+          className="ab-button departures-close"
           onClick={onClose}
         >
-          <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
-            <path
-              d="M2 2l10 10M12 2L2 12"
-              stroke="currentColor"
-              strokeWidth="2.2"
-              strokeLinecap="round"
-            />
-          </svg>
+          Close
         </button>
       </header>
-      {look === "flaps" ? (
-        <DepartureFlaps
+      {look === "classic" && (
+        <ClassicScreen
           trains={trains}
           stationName={stationName}
-          language={language}
+          minute={minute}
           announced={announced}
         />
-      ) : (
+      )}
+      {look === "hall" && (
         <DepartureScreen
           trains={trains}
           stationName={stationName}
@@ -135,8 +151,23 @@ export function DepartureBoard({
           announced={announced}
         />
       )}
-      <footer data-problem={hasProblem ? true : undefined}>
-        <span role="status">{message}</span>
+      {isTrackLook(look) && (
+        <TrackDisplay
+          key={look}
+          trains={trains}
+          stationName={stationName}
+          minute={minute}
+          track={track}
+          isLcd={look === "trackClassic"}
+        />
+      )}
+      <footer
+        className="ab-status"
+        data-problem={hasProblem ? true : undefined}
+      >
+        <span className="ab-message" role="status">
+          {message}
+        </span>
         <span>Live data of Deutsche Bahn from DBF</span>
       </footer>
     </div>,

@@ -223,7 +223,6 @@ export function LiveView({
         <DepartureBoard
           trains={shown}
           stationName={stationName}
-          language={language}
           minute={minute}
           announced={state.isPlaying ? spoken.train : null}
           isAutomatic={isAutomatic}

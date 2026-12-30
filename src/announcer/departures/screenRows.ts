@@ -21,12 +21,14 @@ export interface ScreenRow {
   isLeaving: boolean;
   time: string;
   expected: string;
+  delay: number;
   train: string;
   vias: string;
   destination: string;
   platform: string;
   hasOtherPlatform: boolean;
   message: string;
+  notes: string[];
   isJoinedToPrevious: boolean;
   isJoinedToNext: boolean;
 }
@@ -34,6 +36,7 @@ export interface ScreenRow {
 const minutesPerDay = 24 * 60;
 const leavingMinutes = 5;
 const explainedDelay = 5;
+const delayStep = 5;
 
 function later(clock: string, minutes: number): string {
   const [hour = 0, minute = 0] = clock.split(":").map(Number);
@@ -95,6 +98,31 @@ function messageOf(
     : `${badgeOf(train)} nach ${train.destination}, Abfahrt ${scheduled} Uhr, ${parts.join(" ")}`;
 }
 
+function notesOf(train: LiveTrain, skipped: readonly string[]): string[] {
+  const reasons = train.reasons.slice(0, 1);
+  if (train.is_cancelled) {
+    return ["Zug fällt heute aus", "Train is cancelled today", ...reasons];
+  }
+  const about = String(Math.round(delayOf(train) / delayStep) * delayStep);
+  const platform = train.platform ?? "";
+  const stops = skipped.join(", ");
+  return [
+    ...(hasChangedPlatform(train)
+      ? [`Fahrt heute von Gleis ${platform}`, `Today from track ${platform}`]
+      : []),
+    ...(skipped.length > 0
+      ? [`Hält heute nicht in ${stops}`, `Not stopping at ${stops} today`]
+      : []),
+    ...(delayOf(train) >= explainedDelay
+      ? [
+          `Verspätung ca ${about} Min.`,
+          `Delay approx ${about} min.`,
+          ...reasons,
+        ]
+      : []),
+  ];
+}
+
 function byTimetable(
   trains: readonly LiveTrain[],
   minute: number,
@@ -137,14 +165,23 @@ function areJoined(
   );
 }
 
+interface RowOptions {
+  stationName: string;
+  minute: number;
+  longestVias: number;
+  most: number;
+  order: "timetable" | "expected";
+}
+
 export function screenRows(
   trains: readonly LiveTrain[],
-  stationName: string,
-  minute: number,
-  longestVias: number,
-  most: number,
+  { stationName, minute, longestVias, most, order }: RowOptions,
 ): ScreenRow[] {
-  const sorted = byTimetable(trains, minute).slice(0, most);
+  const sorted = (
+    order === "timetable"
+      ? byTimetable(trains, minute)
+      : trains.filter(({ departure }) => departure !== null)
+  ).slice(0, most);
   return sorted.flatMap((train, index) => {
     if (train.departure === null) {
       return [];
@@ -163,6 +200,7 @@ export function screenRows(
         time: scheduled,
         expected:
           delay > 0 && !train.is_cancelled ? later(scheduled, delay) : "",
+        delay: train.is_cancelled ? 0 : delay,
         train: badgeOf(train),
         vias: shownVias(
           fullVias(train, stationName).filter((via) => !skipped.includes(via)),
@@ -171,10 +209,25 @@ export function screenRows(
         destination: train.destination,
         platform: (train.platform ?? "").replace(/^(\d+)([A-Z])/, "$1 $2"),
         hasOtherPlatform: hasChangedPlatform(train),
+        notes: notesOf(train, skipped),
         message: messageOf(train, scheduled, skipped),
         isJoinedToPrevious: areJoined(sorted[index - 1], train, stationName),
         isJoinedToNext: areJoined(train, sorted[index + 1], stationName),
       },
     ];
   });
+}
+
+export function spokenRow(row: ScreenRow): string {
+  return [
+    row.time,
+    row.expected,
+    row.train,
+    row.destination,
+    row.vias,
+    row.platform === "" ? "" : `Gleis ${row.platform}`,
+    row.message,
+  ]
+    .filter((value) => value !== "")
+    .join(", ");
 }

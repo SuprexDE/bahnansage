@@ -4,7 +4,12 @@ import { useAreaSize } from "../useAreaSize";
 import { screenLayout } from "./boardLayout";
 import { Clock } from "./Clock";
 import { FittedText } from "./FittedText";
-import { screenRows, type ScreenRow, type TrainKind } from "./screenRows";
+import {
+  screenRows,
+  spokenRow,
+  type ScreenRow,
+  type TrainKind,
+} from "./screenRows";
 import "@fontsource/titillium-web/latin-400.css";
 import "@fontsource/titillium-web/latin-ext-400.css";
 import "@fontsource/titillium-web/latin-400-italic.css";
@@ -17,20 +22,6 @@ const longestDestination = 20;
 const wideVias = 56;
 const narrowVias = 30;
 const shortestTicker = 160;
-
-function spokenRow(row: ScreenRow): string {
-  return [
-    row.time,
-    row.expected,
-    row.train,
-    row.destination,
-    row.vias,
-    row.platform === "" ? "" : `Gleis ${row.platform}`,
-    row.message,
-  ]
-    .filter((value) => value !== "")
-    .join(", ");
-}
 
 function KindSign({ kind }: { kind: TrainKind }) {
   return (
@@ -86,13 +77,13 @@ export function DepartureScreen({
   const root = useRef<HTMLDivElement>(null);
   const size = useAreaSize(root, ".screen-list");
   const { unit, rows, isNarrow } = screenLayout(size.width, size.height);
-  const shown = screenRows(
-    trains,
+  const shown = screenRows(trains, {
     stationName,
     minute,
-    isNarrow ? narrowVias : wideVias,
-    rows,
-  );
+    longestVias: isNarrow ? narrowVias : wideVias,
+    most: rows,
+    order: "timetable",
+  });
   return (
     <div
       ref={root}
@@ -107,7 +98,7 @@ export function DepartureScreen({
             <circle cx="12" cy="12" r="10.4" />
             <path d="M14.6 5.6L12 12l-2.4 3.6" />
           </svg>
-          <Clock hasSeconds={false} />
+          <Clock />
         </span>
         <p>
           <b>Abfahrt</b> <i lang="en">Departure</i>
