@@ -21,6 +21,7 @@
     "check:recordings": "node scripts/checkRecordings.ts"
   },
   "dependencies": {
+    "@fontsource/titillium-web": "6.0.0",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },

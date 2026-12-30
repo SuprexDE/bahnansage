@@ -4,6 +4,7 @@
 
 - New voice "Berlin bus" with 3,071 stops and 92 announcements
 - Voices can have a volume of their own, so that the buses are as loud as the Berlin U-Bahn
+- The full-screen departure board can also look like the blue displays in the halls of large German stations
 
 ## 1.2.0
 

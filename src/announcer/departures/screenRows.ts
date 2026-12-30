@@ -1,0 +1,180 @@
+import type { LiveTrain } from "../../../shared/liveTrains";
+import {
+  cityLineOf,
+  comingStops,
+  delayOf,
+  hasChangedPlatform,
+  isLongDistance,
+  keyOf,
+  minutesUntilDeparture,
+  shortNameOf,
+  skippedStops,
+} from "../live/trains";
+import { fullVias } from "../live/vias";
+
+export type TrainKind = "city" | "long" | "regional";
+
+export interface ScreenRow {
+  key: string;
+  kind: TrainKind;
+  isCancelled: boolean;
+  isLeaving: boolean;
+  time: string;
+  expected: string;
+  train: string;
+  vias: string;
+  destination: string;
+  platform: string;
+  hasOtherPlatform: boolean;
+  message: string;
+  isJoinedToPrevious: boolean;
+  isJoinedToNext: boolean;
+}
+
+const minutesPerDay = 24 * 60;
+const leavingMinutes = 5;
+const explainedDelay = 5;
+
+function later(clock: string, minutes: number): string {
+  const [hour = 0, minute = 0] = clock.split(":").map(Number);
+  const shifted = (hour * 60 + minute + minutes) % minutesPerDay;
+  return [Math.floor(shifted / 60), shifted % 60]
+    .map((part) => String(part).padStart(2, "0"))
+    .join(":");
+}
+
+function shownVias(vias: readonly string[], longest: number): string {
+  let shown = vias[0] ?? "";
+  for (const via of vias.slice(1)) {
+    const longer = `${shown} – ${via}`;
+    if (longer.length > longest) {
+      break;
+    }
+    shown = longer;
+  }
+  return shown;
+}
+
+function kindOf(train: LiveTrain): TrainKind {
+  if (cityLineOf(train.name) !== null) {
+    return "city";
+  }
+  return isLongDistance(train) ? "long" : "regional";
+}
+
+function badgeOf(train: LiveTrain): string {
+  const name = shortNameOf(train);
+  return kindOf(train) === "city"
+    ? name
+    : name.replace(/^([A-Z]+)(\d+)$/i, "$1 $2");
+}
+
+function messageOf(
+  train: LiveTrain,
+  scheduled: string,
+  skipped: readonly string[],
+): string {
+  const [reason] = train.reasons;
+  const why = reason === undefined ? "" : ` Grund: ${reason}.`;
+  const delay = delayOf(train);
+  const parts = train.is_cancelled
+    ? [`fällt heute aus.${why}`]
+    : [
+        ...(hasChangedPlatform(train)
+          ? [`fährt heute von Gleis ${train.platform ?? ""}.`]
+          : []),
+        ...(skipped.length > 0
+          ? [`hält heute nicht in ${skipped.join(", ")}.`]
+          : []),
+        ...(delay >= explainedDelay
+          ? [`heute ca. ${String(delay)} Minuten später.${why}`]
+          : []),
+      ];
+  return parts.length === 0
+    ? ""
+    : `${badgeOf(train)} nach ${train.destination}, Abfahrt ${scheduled} Uhr, ${parts.join(" ")}`;
+}
+
+function byTimetable(
+  trains: readonly LiveTrain[],
+  minute: number,
+): LiveTrain[] {
+  return trains
+    .filter(({ departure }) => departure !== null)
+    .map((train) => ({
+      train,
+      planned:
+        minutesUntilDeparture(train, minute) -
+        (train.departure?.delay_minutes ?? 0),
+    }))
+    .sort(
+      (a, b) =>
+        Math.round(a.planned - b.planned) ||
+        (a.train.platform ?? "").localeCompare(b.train.platform ?? "", "de", {
+          numeric: true,
+        }),
+    )
+    .map(({ train }) => train);
+}
+
+function areJoined(
+  first: LiveTrain | undefined,
+  second: LiveTrain | undefined,
+  stationName: string,
+): boolean {
+  if (first === undefined || second === undefined) {
+    return false;
+  }
+  const next = comingStops(first, stationName)[0]?.name;
+  return (
+    !first.is_cancelled &&
+    !second.is_cancelled &&
+    first.platform !== null &&
+    first.platform === second.platform &&
+    first.departure?.scheduled === second.departure?.scheduled &&
+    next !== undefined &&
+    next === comingStops(second, stationName)[0]?.name
+  );
+}
+
+export function screenRows(
+  trains: readonly LiveTrain[],
+  stationName: string,
+  minute: number,
+  longestVias: number,
+  most: number,
+): ScreenRow[] {
+  const sorted = byTimetable(trains, minute).slice(0, most);
+  return sorted.flatMap((train, index) => {
+    if (train.departure === null) {
+      return [];
+    }
+    const { scheduled } = train.departure;
+    const delay = delayOf(train);
+    const skipped = skippedStops(train, stationName).map(({ name }) => name);
+    return [
+      {
+        key: keyOf(train),
+        kind: kindOf(train),
+        isCancelled: train.is_cancelled,
+        isLeaving:
+          !train.is_cancelled &&
+          minutesUntilDeparture(train, minute) <= leavingMinutes,
+        time: scheduled,
+        expected:
+          delay > 0 && !train.is_cancelled ? later(scheduled, delay) : "",
+        train: badgeOf(train),
+        vias: shownVias(
+          fullVias(train, stationName).filter((via) => !skipped.includes(via)),
+          longestVias,
+        ),
+        destination: train.destination,
+        platform: (train.platform ?? "").replace(/^(\d+)([A-Z])/, "$1 $2"),
+        hasOtherPlatform: hasChangedPlatform(train),
+        message: messageOf(train, scheduled, skipped),
+        isJoinedToPrevious: areJoined(sorted[index - 1], train, stationName),
+        isJoinedToNext: areJoined(train, sorted[index + 1], stationName),
+      },
+    ];
+  });
+}

@@ -41,3 +41,23 @@ export function boardLayout(width: number, height: number): BoardLayout {
     isNarrow,
   };
 }
+
+export interface ScreenLayout {
+  unit: number;
+  rows: number;
+  isNarrow: boolean;
+}
+
+const screenUnits = 100;
+const screenRowUnits = 3.7;
+const narrowScreenRowUnits = 13;
+const mostScreenRows = 18;
+
+export function screenLayout(width: number, height: number): ScreenLayout {
+  const isNarrow = width < narrowBelow;
+  const unit = width / screenUnits;
+  const rows = Math.floor(
+    height / (unit * (isNarrow ? narrowScreenRowUnits : screenRowUnits)),
+  );
+  return { unit, rows: Math.max(1, Math.min(mostScreenRows, rows)), isNarrow };
+}

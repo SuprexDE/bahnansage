@@ -1,6 +1,7 @@
 import type { LiveStop, LiveTime, LiveTrain } from "../../../shared/liveTrains";
 import { folded } from "../catalogue";
 
+const longDistance = /^(ICE|IC|EC|ECE|FLX|NJ|EN|RJ|RJX|TGV|EST|THA|ES)( |$)/;
 const minutesPerDay = 24 * 60;
 const mentionedDelay = 5;
 const announcedBeforeMinutes = 1;
@@ -51,16 +52,22 @@ export function cityLineOf(name: string): string | null {
   return /^\S+ (S\d+)$/.exec(name)?.[1] ?? null;
 }
 
-export function shortNameOf({ name }: LiveTrain): string {
-  return /^\S+ ([A-Z]+\d+)$/i.exec(name)?.[1] ?? name.trim();
+export function shortNameOf(train: LiveTrain): string {
+  const name = train.name.trim();
+  return isLongDistance(train) && !/\d/.test(name)
+    ? `${name} ${train.number}`.trim()
+    : (/^\S+ ([A-Z]+\d+)$/i.exec(name)?.[1] ?? name);
+}
+
+export function isLongDistance({ name }: LiveTrain): boolean {
+  return longDistance.test(name);
 }
 
 function isCityTrain({ name }: LiveTrain): boolean {
   return cityLineOf(name) !== null;
 }
 
-function minutesUntil(train: LiveTrain, now: number): number {
-  const time = train.arrival ?? train.departure;
+function minutesUntilTime(time: LiveTime | null, now: number): number {
   if (time === null) {
     return Number.POSITIVE_INFINITY;
   }
@@ -68,6 +75,14 @@ function minutesUntil(train: LiveTrain, now: number): number {
   const half = minutesPerDay / 2;
   const shifted = (expected - now + half) % minutesPerDay;
   return ((shifted + minutesPerDay) % minutesPerDay) - half;
+}
+
+function minutesUntil(train: LiveTrain, now: number): number {
+  return minutesUntilTime(train.arrival ?? train.departure, now);
+}
+
+export function minutesUntilDeparture(train: LiveTrain, now: number): number {
+  return minutesUntilTime(train.departure, now);
 }
 
 export function keyOf(train: LiveTrain): string {

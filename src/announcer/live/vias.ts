@@ -1,8 +1,6 @@
 import type { LiveStop, LiveTrain } from "../../../shared/liveTrains";
 import { folded } from "../catalogue";
-import { comingStops } from "./trains";
-
-const longDistance = /^(ICE|IC|EC|ECE|FLX|NJ|EN|RJ|RJX|TGV|EST|THA|ES)( |$)/;
+import { comingStops, isLongDistance } from "./trains";
 
 const largestStations = new Set([
   "Basel SBB",
@@ -66,8 +64,15 @@ function fullNameOf(via: string, stops: readonly LiveStop[]): string {
   return named?.name ?? via;
 }
 
+export function fullVias(train: LiveTrain, stationName: string): string[] {
+  const coming = comingStops(train, stationName);
+  return train.via.map((via) =>
+    fullNameOf(via, coming).replace(/ \(S-Bahn\)$/, ""),
+  );
+}
+
 export function spokenVias(train: LiveTrain, stationName: string): string[] {
-  if (!longDistance.test(train.name)) {
+  if (!isLongDistance(train)) {
     return train.via
       .slice(0, 1)
       .map((via) => fullNameOf(via, comingStops(train, stationName)));
