@@ -936,7 +936,11 @@ export function Announcer() {
               value={state.isPlaying ? Math.max(0, playingAt) + 1 : 0}
             />
           )}
-          <a href="https://github.com/SuprexDE" target="_blank" rel="noopener">
+          <a
+            href="https://github.com/SuprexDE/bahnansage"
+            target="_blank"
+            rel="noopener"
+          >
             GitHub
           </a>
         </div>

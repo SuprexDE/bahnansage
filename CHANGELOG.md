@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The GitHub link leads to the project
 - The doors of the trains in the background close with a signal
 - Loudspeakers can be faulty: too loud, half broken, a loose headphone plug, a megaphone, or the computer hangs
 - A loudspeaker on the wall talks along on the board, in place of the VU meter
