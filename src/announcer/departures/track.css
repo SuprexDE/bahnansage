@@ -65,6 +65,7 @@
 
 .track-way .track-strip {
   align-self: stretch;
+  margin-bottom: auto;
 }
 
 .track-way .track-goal .classic-text {
