@@ -223,10 +223,11 @@ export function LiveView({
         <DepartureBoard
           trains={shown}
           stationName={stationName}
-          language={language}
+          minute={minute}
           announced={state.isPlaying ? spoken.train : null}
           isAutomatic={isAutomatic}
           message={error === null ? waiting : `No new train data: ${error}`}
+          hasProblem={error !== null}
           onAutomatic={toggleAutomatic}
           onClose={() => {
             setBoardOpen(false);

@@ -1,6 +1,7 @@
 import { longestClipKey } from "../../shared/recordings";
 import { browserStorage } from "./browserStorage";
 import { languages, type Language, type Tone } from "./catalogue";
+import { allBoardLooks, type BoardLook } from "./departures/boardLooks";
 import { newId, type Block, type Chain } from "./model";
 
 export interface SavedAnnouncement {
@@ -17,6 +18,7 @@ const areaKey = "announcer.area";
 const helperKey = "announcer.helper";
 const stationKey = "announcer.station";
 const volumeKey = "announcer.volume";
+const boardLookKey = "announcer.boardLook";
 
 const mostSaved = 200;
 const longestName = 80;
@@ -231,6 +233,15 @@ export function loadStation(): string | null {
 
 export function keepStation(file: string): void {
   browserStorage.setItem(stationKey, file);
+}
+
+export function loadBoardLook(): BoardLook {
+  const kept = browserStorage.getItem(boardLookKey);
+  return allBoardLooks.find((look) => look === kept) ?? "classic";
+}
+
+export function keepBoardLook(look: BoardLook): void {
+  browserStorage.setItem(boardLookKey, look);
 }
 
 export function loadVolume(): number {

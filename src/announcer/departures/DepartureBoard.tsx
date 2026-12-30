@@ -1,58 +1,26 @@
-import {
-  useEffect,
-  useEffectEvent,
-  useRef,
-  useState,
-  type CSSProperties,
-} from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { LiveTrain } from "../../../shared/liveTrains";
 import { leaveFullScreen } from "../../ui/fullScreen";
 import { useWakeLock } from "../../ui/useWakeLock";
-import { boardWords } from "../board/boardWords";
-import { FlapRow } from "../board/FlapRow";
-import { useReducedMotion } from "../board/useReducedMotion";
-import type { Language } from "../catalogue";
-import { useAreaSize } from "../useAreaSize";
-import { boardLayout } from "./boardLayout";
-import { departureRows, type Column, type DepartureRow } from "./departureRows";
+import { keepBoardLook, loadBoardLook } from "../storage";
+import { allBoardLooks, boardLooks, isTrackLook } from "./boardLooks";
+import { ClassicScreen } from "./ClassicScreen";
+import { DepartureScreen } from "./DepartureScreen";
+import { TrackDisplay } from "./TrackDisplay";
+import { tracksOf, trackOf } from "./tracks";
+import { useIdle } from "./useIdle";
 import "../board/board.css";
 import "./departures.css";
-
-const columns: Column[] = ["time", "train", "destination", "platform", "note"];
-const clockMs = 1000;
-
-function berlinClock(): string {
-  return new Date().toLocaleTimeString("en-GB", { timeZone: "Europe/Berlin" });
-}
-
-function Clock() {
-  const [time, setTime] = useState(berlinClock);
-  useEffect(() => {
-    const ticking = setInterval(() => {
-      setTime(berlinClock());
-    }, clockMs);
-    return () => {
-      clearInterval(ticking);
-    };
-  }, []);
-  return <time>{time}</time>;
-}
-
-function spokenRow({ values }: DepartureRow): string {
-  return columns
-    .map((column) => values[column])
-    .filter((value) => value !== "")
-    .join(", ");
-}
 
 interface DepartureBoardProps {
   trains: readonly LiveTrain[];
   stationName: string;
-  language: Language;
+  minute: number;
   announced: string | null;
   isAutomatic: boolean;
   message: string | null;
+  hasProblem: boolean;
   onAutomatic: () => void;
   onClose: () => void;
 }
@@ -60,24 +28,23 @@ interface DepartureBoardProps {
 export function DepartureBoard({
   trains,
   stationName,
-  language,
+  minute,
   announced,
   isAutomatic,
   message,
+  hasProblem,
   onAutomatic,
   onClose,
 }: DepartureBoardProps) {
   const root = useRef<HTMLDivElement>(null);
-  const size = useAreaSize(root, ".departures-list");
-  const { widths, cell, rows, isNarrow } = boardLayout(size.width, size.height);
-  const isStill = useReducedMotion();
-  const words = boardWords[language];
-  const shown = departureRows(
-    trains,
-    stationName,
-    language,
-    widths.destination,
+  const [look, setLook] = useState(loadBoardLook);
+  const [picked, setPicked] = useState<string | null>(null);
+  const isIdle = useIdle();
+  const tracks = tracksOf(trains);
+  const next = trains.find(
+    (train) => train.departure !== null && train.platform !== null,
   );
+  const track = picked ?? (next === undefined ? null : trackOf(next)) ?? "";
   useWakeLock();
 
   const close = useEffectEvent(onClose);
@@ -109,16 +76,6 @@ export function DepartureBoard({
     };
   }, []);
 
-  const label = (column: Column) => (
-    <span
-      key={column}
-      className={`departures-${column}`}
-      style={{ width: `calc(var(--cell) * ${String(widths[column])})` }}
-    >
-      {words[column]}
-    </span>
-  );
-
   return createPortal(
     <div
       ref={root}
@@ -127,72 +84,90 @@ export function DepartureBoard({
       aria-modal="true"
       aria-label={`Departures at ${stationName}`}
       tabIndex={-1}
-      data-narrow={isNarrow ? true : undefined}
-      style={{ "--cell": `${String(cell)}px` } as CSSProperties}
+      data-look={look}
+      data-idle={isIdle ? true : undefined}
     >
-      <header>
+      <header className="ab-commands" role="toolbar" aria-label="Commands">
         <h2>{stationName}</h2>
-        <Clock />
-        <button type="button" aria-pressed={isAutomatic} onClick={onAutomatic}>
+        <div className="ab-segments" role="group" aria-label="Look">
+          {allBoardLooks.map((offered) => (
+            <button
+              key={offered}
+              type="button"
+              aria-pressed={offered === look}
+              onClick={() => {
+                keepBoardLook(offered);
+                setLook(offered);
+              }}
+            >
+              {boardLooks[offered]}
+            </button>
+          ))}
+        </div>
+        {isTrackLook(look) && tracks.length > 0 && (
+          <select
+            aria-label="Track"
+            value={track}
+            onChange={({ target }) => {
+              setPicked(target.value);
+            }}
+          >
+            {[...new Set([...tracks, track])].map((offered) => (
+              <option key={offered} value={offered}>
+                Track {offered}
+              </option>
+            ))}
+          </select>
+        )}
+        <button
+          type="button"
+          className="ab-button"
+          aria-pressed={isAutomatic}
+          onClick={onAutomatic}
+        >
           Announce by itself
         </button>
         <button
           type="button"
-          aria-label="Close"
-          title="Close"
+          className="ab-button departures-close"
           onClick={onClose}
         >
-          <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
-            <path
-              d="M2 2l10 10M12 2L2 12"
-              stroke="currentColor"
-              strokeWidth="2.2"
-              strokeLinecap="round"
-            />
-          </svg>
+          Close
         </button>
       </header>
-      <div className="departures-labels" lang={words.tag} aria-hidden="true">
-        {columns.map(label)}
-      </div>
-      <ul className="departures-list" lang={words.tag}>
-        {Array.from({ length: rows }, (_, index) => {
-          const row = shown[index];
-          return (
-            <li
-              key={index}
-              data-announced={row?.key === announced ? true : undefined}
-              data-cancelled={row?.isCancelled === true ? true : undefined}
-              aria-hidden={row === undefined}
-            >
-              <p className="ansage-board-summary">
-                {row !== undefined && spokenRow(row)}
-              </p>
-              {columns.map((column) => (
-                <span
-                  key={column}
-                  className={`departures-${column}`}
-                  aria-hidden="true"
-                >
-                  {isNarrow && column === "note" ? (
-                    row?.values.note
-                  ) : (
-                    <FlapRow
-                      text={row?.values[column] ?? ""}
-                      width={widths[column]}
-                      column={index}
-                      isStill={isStill}
-                      isRightAligned={column === "platform"}
-                    />
-                  )}
-                </span>
-              ))}
-            </li>
-          );
-        })}
-      </ul>
-      <footer>
-        <span role="status">{message}</span>
+      {look === "classic" && (
+        <ClassicScreen
+          trains={trains}
+          stationName={stationName}
+          minute={minute}
+          announced={announced}
+        />
+      )}
+      {look === "hall" && (
+        <DepartureScreen
+          trains={trains}
+          stationName={stationName}
+          minute={minute}
+          announced={announced}
+        />
+      )}
+      {isTrackLook(look) && (
+        <TrackDisplay
+          key={look}
+          trains={trains}
+          stationName={stationName}
+          minute={minute}
+          track={track}
+          isLcd={look === "trackClassic"}
+        />
+      )}
+      <footer
+        className="ab-status"
+        data-problem={hasProblem ? true : undefined}
+      >
+        <span className="ab-message" role="status">
+          {message}
+        </span>
         <span>Live data of Deutsche Bahn from DBF</span>
       </footer>
     </div>,

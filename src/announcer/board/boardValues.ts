@@ -210,7 +210,7 @@ function cut(text: string, width: number): string {
   );
 }
 
-export function abbreviatedStation(name: string, width: number): string {
+function abbreviatedStation(name: string, width: number): string {
   if (name.length <= width) {
     return name;
   }
