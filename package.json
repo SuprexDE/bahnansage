@@ -1,6 +1,6 @@
 {
   "name": "bahnansage",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "private": true,
   "description": "Build your own German railway announcements from real recordings",
   "license": "MIT",
