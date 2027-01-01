@@ -11,6 +11,7 @@ import { BlockView } from "./BlockView";
 import { soundOf } from "./sounds";
 import {
   findClips,
+  findInAllVoices,
   firstVoice,
   folded,
   groupsOf,
@@ -50,6 +51,7 @@ interface BlockBoxProps {
   onPress: (event: PointerEvent<HTMLElement>, block: Block) => void;
   onHear: (event: MouseEvent, block: Block) => void;
   onAdd: (block: Block) => void;
+  onCopy: (block: Block) => void;
   onMenu: (event: MouseEvent, block: Block) => void;
 }
 
@@ -97,7 +99,7 @@ function asksForPauses(text: string): boolean {
   return wanted.length >= shortestPauseSearch && "pauses".startsWith(wanted);
 }
 
-function searched(text: string, voice: string | null, language: Language) {
+function searched(text: string, language: Language) {
   const words = text.trim().split(/\s+/);
   const starts = new Set([
     0,
@@ -110,7 +112,7 @@ function searched(text: string, voice: string | null, language: Language) {
       continue;
     }
     const wanted = words.slice(start).join(" ");
-    const found = findClips({ text: wanted, voice, language, group: null });
+    const found = findInAllVoices(wanted, language);
     if (found.length > 0) {
       return { wanted, found };
     }
@@ -128,6 +130,7 @@ export const BlockBox = memo(function BlockBox({
   onPress,
   onHear,
   onAdd,
+  onCopy,
   onMenu,
 }: BlockBoxProps) {
   const [chosenGroup, setGroup] = useState<Category>(
@@ -148,7 +151,7 @@ export const BlockBox = memo(function BlockBox({
   const { wanted, found } = useMemo(
     () =>
       isSearching
-        ? searched(text, voice, language)
+        ? searched(text, language)
         : {
             wanted: "",
             found:
@@ -235,8 +238,7 @@ export const BlockBox = memo(function BlockBox({
               const next =
                 event.target.value === "" ? null : event.target.value;
               onVoice(next);
-              setGroup(largestGroupOf(next));
-              setExtra({ text, language, pages: 1 });
+              choose(largestGroupOf(next));
             }}
           >
             {hasStationVoice && (
@@ -266,6 +268,7 @@ export const BlockBox = memo(function BlockBox({
               onPress={onPress}
               onActivate={onHear}
               onAdd={onAdd}
+              onCopy={onCopy}
               onMenu={onMenu}
             />
           </li>
@@ -275,7 +278,7 @@ export const BlockBox = memo(function BlockBox({
             {!hasRecordings
               ? "No recordings found."
               : isSearching
-                ? "No recording contains this. Try a shorter word or another voice."
+                ? "No recording contains this. Try a shorter word."
                 : `This voice says nothing here in ${languageNames[language]}.`}
           </li>
         )}

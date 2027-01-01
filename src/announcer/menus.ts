@@ -21,7 +21,14 @@ import { suggestionsFor } from "./sentence";
 import { speakersOf } from "./speakers";
 import { isSwappable } from "./swappable";
 
-export interface BlockMenuActions {
+export interface EditActions {
+  copy: () => void;
+  cut: () => void;
+  paste: (() => void) | null;
+  duplicate: () => void;
+}
+
+export interface BlockMenuActions extends EditActions {
   play: (blocks: readonly Block[]) => void;
   playFrom: (block: Block) => void;
   swap: (block: ClipBlock) => void;
@@ -35,21 +42,17 @@ export interface BlockMenuActions {
   removeChain: (chain: Chain) => void;
 }
 
-export interface MarkedMenuActions {
+export interface MarkedMenuActions extends EditActions {
   play: (blocks: readonly Block[]) => void;
   mark: (block: Block) => void;
-  copy: () => void;
-  cut: () => void;
-  duplicate: () => void;
   removeMarked: () => void;
   clear: () => void;
 }
 
-export interface ChainMenuActions {
+export interface ChainMenuActions extends EditActions {
   play: (chain: Chain) => void;
   exportWav: (chain: Chain) => void;
   translate: (chain: Chain, to: Language) => void;
-  duplicate: (chain: Chain) => void;
   separate: (chain: Chain) => void;
   removeChain: (chain: Chain) => void;
 }
@@ -57,10 +60,27 @@ export interface ChainMenuActions {
 export interface StockMenuActions {
   play: (blocks: readonly Block[]) => void;
   addToEnd: (block: Block) => void;
+  copy: (block: Block) => void;
   startNew: (block: Block) => void;
 }
 
 const separator: MenuEntry = { type: "separator" };
+
+function editEntries(actions: EditActions): MenuEntry[] {
+  return [
+    { label: "Copy", shortcut: "Ctrl/Cmd+C", onClick: actions.copy },
+    { label: "Cut", shortcut: "Ctrl/Cmd+X", onClick: actions.cut },
+    {
+      label: "Paste below",
+      shortcut: "Ctrl/Cmd+V",
+      disabled: actions.paste === null,
+      onClick: () => {
+        actions.paste?.();
+      },
+    },
+    { label: "Duplicate", shortcut: "Ctrl/Cmd+D", onClick: actions.duplicate },
+  ];
+}
 
 function deleteEntries(
   block: Block,
@@ -211,6 +231,8 @@ export function blockMenu(
   return [
     ...ownEntries(block, chain, actions),
     separator,
+    ...editEntries(actions),
+    separator,
     {
       label: "Select several blocks",
       shortcut: "Ctrl/Cmd+Click",
@@ -242,9 +264,7 @@ export function markedMenu(
       },
     },
     separator,
-    { label: "Copy", shortcut: "Ctrl/Cmd+C", onClick: actions.copy },
-    { label: "Cut", shortcut: "Ctrl/Cmd+X", onClick: actions.cut },
-    { label: "Duplicate", shortcut: "Ctrl/Cmd+D", onClick: actions.duplicate },
+    ...editEntries(actions),
     {
       label: `Delete ${counted(marked.length, "block")}`,
       shortcut: "Del",
@@ -285,18 +305,14 @@ export function chainMenu(
         },
       })),
     {
-      label: "Duplicate",
-      onClick: () => {
-        actions.duplicate(chain);
-      },
-    },
-    {
       label: "Separate the speakers",
       disabled: speakersOf(chain.blocks).length < 2,
       onClick: () => {
         actions.separate(chain);
       },
     },
+    separator,
+    ...editEntries(actions),
     separator,
     {
       label: "Delete announcement",
@@ -323,6 +339,13 @@ export function stockMenu(
       bold: true,
       onClick: () => {
         actions.addToEnd(block);
+      },
+    },
+    {
+      label: "Copy",
+      shortcut: "Ctrl/Cmd+C",
+      onClick: () => {
+        actions.copy(block);
       },
     },
     {

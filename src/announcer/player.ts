@@ -10,9 +10,11 @@ import { RecordingError, Recordings } from "./recordings";
 import { Background, doorsShutOf, endlessLoop } from "./acoustics/background";
 import {
   directLine,
+  faultMidway,
   faultOf,
   faultyLine,
   playbackOf,
+  type FaultyLine,
 } from "./acoustics/faults";
 import { sourcesOf } from "./acoustics/hanging";
 import { plugOf, type Plug } from "./acoustics/plug";
@@ -67,8 +69,16 @@ interface Failure {
   at: number;
 }
 
+interface Wiring {
+  speech: GainNode;
+  gong: GainNode;
+  disturbances: AudioScheduledSourceNode[];
+  end: number;
+}
+
 interface Run {
   fault: Fault | null;
+  wiring: Wiring | null;
   sources: AudioScheduledSourceNode[];
   finish: () => void;
 }
@@ -210,9 +220,12 @@ export class AnnouncementPlayer {
     this.#forgetOldFailures();
     this.#prepareScene(blocks);
     return new Promise((finish) => {
-      const isOnlyListening = blocks.length < 2;
-      const fault = isOnlyListening ? null : faultOf(this.#sound.loudspeaker);
-      const run: Run = { fault, sources: [], finish };
+      const run: Run = {
+        fault: faultOf(this.#sound.loudspeaker),
+        wiring: null,
+        sources: [],
+        finish,
+      };
       this.#run = run;
       this.#changed();
       void heardOf(this, blocks).then((heard) => {
@@ -312,10 +325,67 @@ export class AnnouncementPlayer {
     if (isMoving && this.#context !== null && this.#voice !== null) {
       this.#enterPlace(this.#context, this.#voice);
     }
+    if (before.loudspeaker !== sound.loudspeaker) {
+      this.#swapLoudspeaker(faultOf(sound.loudspeaker));
+    }
     if (isChanging) {
       this.#background.stop();
       this.#enterStation();
     }
+  }
+
+  #swapLoudspeaker(fault: Fault | null): void {
+    const run = this.#run;
+    if (run === null) {
+      return;
+    }
+    const { wiring } = run;
+    if (wiring === null) {
+      run.fault = fault;
+      this.#changed();
+      return;
+    }
+    run.fault = faultMidway(fault);
+    this.#plugBackIn();
+    wiring.disturbances.forEach((source) => {
+      source.stop();
+      source.disconnect();
+    });
+    wiring.speech.disconnect();
+    wiring.gong.disconnect();
+    const context = this.#audio();
+    this.#connectLine(context, run, wiring, context.currentTime);
+    this.#changed();
+  }
+
+  #connectLine(
+    context: AudioContext,
+    run: Run,
+    wiring: Wiring,
+    begin: number,
+  ): FaultyLine {
+    const line = this.#lineOf(context, run.fault, begin, wiring.end);
+    wiring.speech.connect(line.speech);
+    wiring.gong.connect(line.gong);
+    wiring.disturbances = line.sources;
+    run.sources.push(...line.sources);
+    return line;
+  }
+
+  #lineOf(
+    context: AudioContext,
+    fault: Fault | null,
+    begin: number,
+    end: number,
+  ): FaultyLine {
+    const voice = this.#voiceOf(context);
+    if (fault === null || end <= begin) {
+      return directLine(voice);
+    }
+    if (fault === "plug") {
+      this.#turnPlug(context, begin, end - begin);
+    }
+    return faultyLine(context, fault, { begin, end }, voice);
   }
 
   level = (): number => {
@@ -556,24 +626,23 @@ export class AnnouncementPlayer {
       return;
     }
     const context = this.#audio();
-    const voice = this.#voiceOf(context);
     const { pieces, end } = playbackOf(run.fault, heard, timingOf(heard));
     const begin = context.currentTime + leadSeconds;
-    const line =
-      run.fault === null
-        ? directLine(voice)
-        : faultyLine(context, run.fault, { begin, end: begin + end }, voice);
-    run.sources.push(...line.sources);
-    if (run.fault === "plug") {
-      this.#turnPlug(context, begin, end);
-    }
+    const wiring: Wiring = {
+      speech: context.createGain(),
+      gong: context.createGain(),
+      disturbances: [],
+      end: begin + end,
+    };
+    run.wiring = wiring;
+    const line = this.#connectLine(context, run, wiring, begin);
     heard.forEach(({ block, buffer }, index) => {
       const sources = sourcesOf(
         context,
         buffer,
         pieces[index] ?? [],
         begin,
-        isGong(block) ? line.gong : line.speech,
+        isGong(block) ? wiring.gong : wiring.speech,
         line.hall,
       );
       const last = sources.at(-1);

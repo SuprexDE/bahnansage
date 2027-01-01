@@ -1238,6 +1238,7 @@
     justify-content: space-between;
   }
 
+  .ab-head-count,
   .ab-commands .ab-volume,
   .ab-commands .ab-place span {
     display: none;

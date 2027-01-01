@@ -58,7 +58,14 @@ import {
   tidied,
 } from "./layout";
 import { counted, languageNames } from "./looks";
-import { blockMenu, chainMenu, markedMenu, openMenu, stockMenu } from "./menus";
+import {
+  blockMenu,
+  chainMenu,
+  markedMenu,
+  openMenu,
+  stockMenu,
+  type EditActions,
+} from "./menus";
 import { copyOf, type Block, type Chain, type ClipBlock } from "./model";
 import { randomAnnouncement } from "./random";
 import { randomOnBoard } from "./randomOnBoard";
@@ -256,8 +263,7 @@ export function Announcer() {
   };
   const countIn = (snippets: readonly Snippet[]) =>
     counted(snippets.flatMap(({ blocks }) => blocks).length, "block");
-  const copy = (focused: string | null) => {
-    const snippets = snippetsAt(focused);
+  const copySnippets = (snippets: readonly Snippet[]) => {
     if (snippets.length === 0) {
       return false;
     }
@@ -265,8 +271,7 @@ export function Announcer() {
     setMessage(`${countIn(snippets)} copied. Ctrl/Cmd+V pastes.`);
     return true;
   };
-  const cut = (focused: string | null) => {
-    const snippets = snippetsAt(focused);
+  const cutSnippets = (snippets: readonly Snippet[]) => {
     if (snippets.length === 0) {
       return false;
     }
@@ -292,8 +297,22 @@ export function Announcer() {
     return true;
   };
   const paste = () => addCopies(clipboard.current, "pasted");
+  const copy = (focused: string | null) => copySnippets(snippetsAt(focused));
+  const cut = (focused: string | null) => cutSnippets(snippetsAt(focused));
   const duplicate = (focused: string | null) =>
     addCopies(snippetsAt(focused), "duplicated");
+  const editsOf = (snippets: readonly Snippet[]): EditActions => ({
+    copy: () => {
+      copySnippets(snippets);
+    },
+    cut: () => {
+      cutSnippets(snippets);
+    },
+    paste: clipboard.current.length === 0 ? null : paste,
+    duplicate: () => {
+      addCopies(snippets, "duplicated");
+    },
+  });
   const playChain = (chain: Chain) => {
     setChosenChain(chain.id);
     play(chain.blocks);
@@ -459,15 +478,7 @@ export function Announcer() {
         {
           play,
           mark: toggleMark,
-          copy: () => {
-            copy(null);
-          },
-          cut: () => {
-            cut(null);
-          },
-          duplicate: () => {
-            duplicate(null);
-          },
+          ...editsOf(snippetsAt(null)),
           removeMarked,
           clear: () => {
             mark(nothingMarked);
@@ -485,6 +496,7 @@ export function Announcer() {
     openMenu(
       event,
       blockMenu(block, chains, {
+        ...editsOf(snippetsAt(block.id)),
         play,
         playFrom,
         swap: openPicker,
@@ -516,20 +528,21 @@ export function Announcer() {
       }),
     );
   };
-  const showChainMenu = (event: MouseEvent, chain: Chain) => {
+  const markChain = (chain: Chain, others: ReadonlySet<string>) => {
     setChosenChain(chain.id);
+    mark(new Set([...others, ...chain.blocks.map(({ id }) => id)]));
+  };
+  const showChainMenu = (event: MouseEvent, chain: Chain) => {
+    markChain(chain, nothingMarked);
     openMenu(
       event,
       chainMenu(chain, {
+        ...editsOf([chain]),
         play: playChain,
         exportWav: (exported) => {
           void exportWav(exported);
         },
         translate,
-        duplicate: ({ blocks, language: spoken }) => {
-          addChain(blocks.map(copyOf), spoken);
-          setMessage("Copied below.");
-        },
         separate: (mixed) => {
           commit(separatedBySpeaker(chains, mixed, area.width));
           setMessage("Every speaker has an announcement of their own now.");
@@ -537,6 +550,9 @@ export function Announcer() {
         removeChain,
       }),
     );
+  };
+  const copyFromStock = (block: Block) => {
+    copySnippets([{ language, blocks: [block] }]);
   };
   const showStockMenu = (event: MouseEvent, block: Block) => {
     openMenu(
@@ -546,6 +562,7 @@ export function Announcer() {
         addToEnd: (added) => {
           addToEnd([added]);
         },
+        copy: copyFromStock,
         startNew: (first) => {
           addChain([copyOf(first)]);
           setMessage("Started a new announcement.");
@@ -743,7 +760,16 @@ export function Announcer() {
     },
     playFrom,
     swap: openPicker,
+    activateChain: (event, chain) => {
+      if (!isClickAfterDrag(event)) {
+        const isAdding = event.ctrlKey || event.metaKey || isPicking;
+        markChain(chain, isAdding ? marked : nothingMarked);
+      }
+    },
     chainMenu: showChainMenu,
+    duplicateChain: (chain) => {
+      addCopies([chain], "duplicated");
+    },
     removeChain,
     areaMenu: (event) => {
       openMenu(
@@ -787,6 +813,13 @@ export function Announcer() {
     },
     add: (block: Block) => {
       addToEnd([block]);
+    },
+    copy: (block: Block) => {
+      if (marked.size > 0) {
+        copy(null);
+      } else {
+        copyFromStock(block);
+      }
     },
     menu: showStockMenu,
     addSuggestion: (blocks: Block[]) => {
@@ -882,6 +915,7 @@ export function Announcer() {
             onPress={box.press}
             onHear={box.hear}
             onAdd={box.add}
+            onCopy={box.copy}
             onMenu={box.menu}
           />
           <div className="ab-right">

@@ -78,7 +78,7 @@ export interface AreaEdits {
 
 export function areaMenu(runs: CommandRuns, edits: AreaEdits): MenuEntry[] {
   const editEntries = [
-    { label: "Paste", shortcut: "Ctrl/Cmd+V", run: edits.paste },
+    { label: "Paste below", shortcut: "Ctrl/Cmd+V", run: edits.paste },
     { label: "Select all", shortcut: "Ctrl/Cmd+A", run: edits.selectAll },
   ].map(({ shortcut, ...command }) => ({ ...entryOf(command), shortcut }));
   return [

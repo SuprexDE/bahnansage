@@ -1,5 +1,17 @@
 # Changes
 
+## Unreleased
+
+- The search finds blocks of all voices, whichever voice is chosen. Choosing a voice shows its blocks again
+- The search also finds parts of words, such as "Alarm" in "Feueralarm"
+- The search shows blocks of one voice that look the same only once
+- Copy, cut, paste and duplicate are also in the menus of a block and of an announcement. The bar above an announcement has a button to duplicate it, a click on the bar selects all of it, and Ctrl/Cmd+C also copies from the list of blocks
+- Choosing a faulty loudspeaker during an announcement changes its sound at once. Before, a megaphone sounded like the plain recording until the next announcement
+- Single blocks are heard through the faulty loudspeaker too
+- Written sentences use the blocks of all voices where the station voice has no recording
+- Remarks run along the upper edge of the LCD display of the track
+- The monitor of the track uses Bahnschrift where it is installed
+
 ## 1.3.0
 
 - New voice "Berlin bus" with 3,071 stops and 92 announcements

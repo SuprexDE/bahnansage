@@ -154,6 +154,22 @@ const shapes: Record<string, ReactNode> = {
       />
     </>
   ),
+  copy: (
+    <>
+      <path
+        d="M4 3h16v20H4z"
+        fill="#cdebfa"
+        stroke="#3f6b8c"
+        strokeWidth="2.4"
+      />
+      <path
+        d="M12 10h16v19H12z"
+        fill="#fff"
+        stroke="#3f6b8c"
+        strokeWidth="2.4"
+      />
+    </>
+  ),
   bin: (
     <>
       <path

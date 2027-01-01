@@ -32,6 +32,10 @@ export function faultOf(loudspeaker: Loudspeaker): Fault | null {
   return loudspeaker === "working" ? null : loudspeaker;
 }
 
+export function faultMidway(fault: Fault | null): Fault | null {
+  return fault === "hanging" ? null : fault;
+}
+
 export function playbackOf(
   fault: Fault | null,
   heard: readonly Heard[],

@@ -43,7 +43,9 @@ export interface AreaActions {
   playFrom: (block: Block) => void;
   swap: (block: ClipBlock) => void;
   acceptGhost: () => void;
+  activateChain: (event: MouseEvent, chain: Chain) => void;
   chainMenu: (event: MouseEvent, chain: Chain) => void;
+  duplicateChain: (chain: Chain) => void;
   removeChain: (chain: Chain) => void;
   areaMenu: (event: MouseEvent) => void;
 }
@@ -75,6 +77,10 @@ function opensAfter(block: Block | undefined): boolean {
   return block?.kind !== "clip" || block.tone === "hoch";
 }
 
+function isOnButton({ target }: { target: EventTarget }): boolean {
+  return target instanceof Element && target.closest("button") !== null;
+}
+
 function ChainHead({
   placed,
   isSelected,
@@ -91,16 +97,18 @@ function ChainHead({
     <div
       className={isSelected ? "ab-head ab-selected" : "ab-head"}
       style={{ left: x, top: y }}
-      title="Drag to move the whole announcement"
+      title="Click to select the whole announcement, drag to move it"
       onContextMenu={(event) => {
         actions.chainMenu(event, chain);
       }}
       onPointerDown={(event) => {
-        if (
-          event.target instanceof Element &&
-          event.target.closest("button") === null
-        ) {
+        if (!isOnButton(event)) {
           actions.pressChain(event, chain);
+        }
+      }}
+      onClick={(event) => {
+        if (!isOnButton(event)) {
+          actions.activateChain(event, chain);
         }
       }}
     >
@@ -120,9 +128,12 @@ function ChainHead({
           <b>{name}</b>
         </>
       )}
-      <span>{`${String(chain.blocks.length)} blocks`}</span>
+      <span className="ab-head-count">{`${String(chain.blocks.length)} blocks`}</span>
       {speakers > 1 && (
-        <span title="Right-click to separate the speakers">
+        <span
+          className="ab-head-count"
+          title="Right-click to separate the speakers"
+        >
           {`${String(speakers)} speakers`}
         </span>
       )}
@@ -142,6 +153,16 @@ function ChainHead({
             <Flag language={language} />
           </button>
         ))}
+      <button
+        type="button"
+        aria-label={`Duplicate the ${name} announcement`}
+        title="Duplicate the whole announcement"
+        onClick={() => {
+          actions.duplicateChain(chain);
+        }}
+      >
+        <Icon name="copy" size={15} />
+      </button>
       <button
         type="button"
         aria-label={`Delete the ${name} announcement`}

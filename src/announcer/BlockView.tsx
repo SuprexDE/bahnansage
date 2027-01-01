@@ -1,4 +1,9 @@
-import { memo, type MouseEvent, type PointerEvent } from "react";
+import {
+  memo,
+  type KeyboardEvent,
+  type MouseEvent,
+  type PointerEvent,
+} from "react";
 import { BlockShape, Flag } from "./BlockShape";
 import { clipWith, type Language, type Tone } from "./catalogue";
 import { sizeOf, textOf } from "./layout";
@@ -28,6 +33,7 @@ interface BlockViewProps {
   onPress?: (event: PointerEvent<HTMLElement>, block: Block) => void;
   onActivate?: (event: MouseEvent, block: Block) => void;
   onAdd?: (block: Block) => void;
+  onCopy?: (block: Block) => void;
   onDouble?: (block: Block) => void;
   onSwap?: (block: ClipBlock) => void;
   onMenu?: (event: MouseEvent, block: Block) => void;
@@ -85,6 +91,15 @@ function describe(block: Block, sound: SoundState | undefined) {
   };
 }
 
+function isCopyShortcut(event: KeyboardEvent): boolean {
+  return (
+    (event.ctrlKey || event.metaKey) &&
+    !event.shiftKey &&
+    !event.altKey &&
+    event.key.toLowerCase() === "c"
+  );
+}
+
 export const BlockView = memo(function BlockView({
   block,
   hasNotch = true,
@@ -99,6 +114,7 @@ export const BlockView = memo(function BlockView({
   onPress,
   onActivate,
   onAdd,
+  onCopy,
   onDouble = onAdd,
   onSwap,
   onMenu,
@@ -165,6 +181,10 @@ export const BlockView = memo(function BlockView({
           if (event.key === "Enter" && onAdd !== undefined) {
             event.preventDefault();
             onAdd(block);
+          }
+          if (onCopy !== undefined && isCopyShortcut(event)) {
+            event.preventDefault();
+            onCopy(block);
           }
         }}
       />

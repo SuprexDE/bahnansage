@@ -11,9 +11,9 @@ import {
   noticeFolder,
   phraseFolder,
   reasonFolder,
-  sentenceLanguages,
   shortNames,
   trainFolder,
+  voicesIn,
   type Clip,
   type Language,
   type Tone,
@@ -47,6 +47,7 @@ type Piece =
   | {
       kind: "clips";
       clips: Clip[];
+      voiced: Clip[];
       isNumber: boolean;
       endsSentence: boolean;
     };
@@ -119,14 +120,23 @@ function addTo(index: Index, text: string, candidate: Candidate) {
   index.mostWords = Math.max(index.mostWords, key.split(" ").length);
 }
 
-function isSearchedByText(clip: Clip, language: Language): boolean {
-  if (clip.voice !== null) {
-    return (
-      !sentenceLanguages.includes(language) &&
-      (clip.language === null || clip.language === language)
-    );
-  }
-  return clip.language === language && !spokenByParser.has(clip.folder);
+function clipsOfStations(language: Language): Clip[] {
+  return clips.filter(
+    (clip) =>
+      clip.voice === null &&
+      clip.language === language &&
+      !spokenByParser.has(clip.folder),
+  );
+}
+
+function clipsOfOtherVoices(language: Language): Clip[] {
+  const offered = new Set(voicesIn(language).map(({ id }) => id));
+  return clips.filter(
+    (clip) =>
+      clip.voice !== null &&
+      offered.has(clip.voice.id) &&
+      (clip.language === null || clip.language === language),
+  );
 }
 
 function addClip(index: Index, clip: Clip, language: Language) {
@@ -156,26 +166,47 @@ function addGong(index: Index, name: string, key: string) {
   }
 }
 
-const indexes = new Map<Language, Index>();
+interface Indexes {
+  stations: Index;
+  others: Index;
+}
 
-function indexOf(language: Language): Index {
+const indexes = new Map<Language, Indexes>();
+
+const gongNames: readonly (readonly [name: string, key: string])[] = [
+  ["gong", germanGong],
+  ["french gong", frenchGong],
+];
+
+function indexOf(
+  language: Language,
+  spoken: readonly Clip[],
+  gongs: typeof gongNames = [],
+): Index {
+  const index: Index = { byText: new Map(), mostWords: 1 };
+  spoken.forEach((clip) => {
+    addClip(index, clip, language);
+  });
+  gongs.forEach(([name, key]) => {
+    addGong(index, name, key);
+  });
+  index.byText.forEach((candidates) => {
+    candidates.sort((a, b) => a.priority - b.priority);
+  });
+  return index;
+}
+
+function indexesOf(language: Language): Indexes {
   const known = indexes.get(language);
   if (known !== undefined) {
     return known;
   }
-  const index: Index = { byText: new Map(), mostWords: 1 };
-  clips.forEach((clip) => {
-    if (isSearchedByText(clip, language)) {
-      addClip(index, clip, language);
-    }
-  });
-  addGong(index, "gong", germanGong);
-  addGong(index, "french gong", frenchGong);
-  index.byText.forEach((candidates) => {
-    candidates.sort((a, b) => a.priority - b.priority);
-  });
-  indexes.set(language, index);
-  return index;
+  const made = {
+    stations: indexOf(language, clipsOfStations(language), gongNames),
+    others: indexOf(language, clipsOfOtherVoices(language)),
+  };
+  indexes.set(language, made);
+  return made;
 }
 
 function isCapitals(word: string): boolean {
@@ -200,6 +231,15 @@ function followsSection(pieces: readonly Piece[]): boolean {
     );
 }
 
+function isTitleOfNotice(clip: Clip, count: number): boolean {
+  return (
+    count === 1 &&
+    clip.voice !== null &&
+    clip.language !== null &&
+    clip.group === "notices"
+  );
+}
+
 function fits(
   { clip, isCode }: Candidate,
   words: readonly Word[],
@@ -213,6 +253,10 @@ function fits(
   }
   if (isCode) {
     return count === 1 && isCapitals(first.raw);
+  }
+  if (isTitleOfNotice(clip, count)) {
+    const isFirst = pieces.at(-1)?.endsSentence ?? true;
+    return isFirst && endsSentence(words, from);
   }
   if (clip.folder === sectionFolder) {
     return followsSection(pieces);
@@ -245,11 +289,13 @@ function clipsMatch(
   words: readonly Word[],
   next: number,
   isNumber = false,
+  voiced: Clip[] = [],
 ): Match {
   return {
     piece: {
       kind: "clips",
       clips: found,
+      voiced,
       isNumber,
       endsSentence: endsSentence(words, next - 1),
     },
@@ -270,11 +316,12 @@ function textMatch(
       .slice(from, from + count)
       .map((word) => word.folded)
       .join(" ");
-    const candidate = index.byText
-      .get(key)
-      ?.find((entry) => fits(entry, words, from, count, pieces));
-    if (candidate !== undefined) {
-      return clipsMatch([candidate.clip], words, from + count);
+    const fitting = (index.byText.get(key) ?? [])
+      .filter((entry) => fits(entry, words, from, count, pieces))
+      .map(({ clip }) => clip);
+    const [first] = fitting;
+    if (first !== undefined) {
+      return clipsMatch([first], words, from + count, false, fitting);
     }
   }
   return null;
@@ -400,19 +447,55 @@ function numberMatch(
   return found.length === 0 ? null : clipsMatch(found, words, from + 1, true);
 }
 
-function clipMatch(
+function stationMatch(
   language: Language,
   words: readonly Word[],
   from: number,
   pieces: readonly Piece[],
 ): Match | null {
-  const index = indexOf(language);
+  const index = indexesOf(language).stations;
   return (
     textMatch(index, words, from, 2, pieces) ??
     timeMatch(language, words, from) ??
     numberMatch(language, words, from) ??
     textMatch(index, words, from, 1, pieces)
   );
+}
+
+function reaches(
+  language: Language,
+  words: readonly Word[],
+  first: Match,
+  end: number,
+  pieces: readonly Piece[],
+): boolean {
+  const said = [...pieces, first.piece];
+  let from = first.next;
+  while (from < end) {
+    const match = stationMatch(language, words, from, said);
+    if (match === null) {
+      return false;
+    }
+    said.push(match.piece);
+    from = match.next;
+  }
+  return true;
+}
+
+function clipMatch(
+  language: Language,
+  words: readonly Word[],
+  from: number,
+  pieces: readonly Piece[],
+): Match | null {
+  const station = stationMatch(language, words, from, pieces);
+  const other = textMatch(indexesOf(language).others, words, from, 1, pieces);
+  if (station === null || other === null) {
+    return station ?? other;
+  }
+  return reaches(language, words, station, other.next, pieces)
+    ? station
+    : other;
 }
 
 function unknownWord(
@@ -440,6 +523,28 @@ function unknownWord(
   };
 }
 
+function withFewVoices(pieces: readonly Piece[], language: Language): Piece[] {
+  const counts = new Map<string, number>();
+  for (const piece of pieces) {
+    const voiced = piece.kind === "clips" ? piece.voiced : [];
+    for (const id of new Set(voiced.map(({ voice }) => voice?.id ?? ""))) {
+      counts.set(id, (counts.get(id) ?? 0) + 1);
+    }
+  }
+  const ranked = voicesIn(language)
+    .map(({ id }) => id)
+    .sort((a, b) => (counts.get(b) ?? 0) - (counts.get(a) ?? 0));
+  return pieces.map((piece) => {
+    if (piece.kind === "word") {
+      return piece;
+    }
+    const best = ranked
+      .map((id) => piece.voiced.find(({ voice }) => voice?.id === id))
+      .find((clip) => clip !== undefined);
+    return best === undefined ? piece : { ...piece, clips: [best] };
+  });
+}
+
 function piecesOf(text: string, language: Language): Piece[] {
   const whole = text.normalize("NFC");
   const words = wordsOf(whole);
@@ -452,7 +557,7 @@ function piecesOf(text: string, language: Language): Piece[] {
     pieces.push(piece);
     from = next;
   }
-  return pieces;
+  return withFewVoices(pieces, language);
 }
 
 function isWholeSentence(piece: Piece | undefined): boolean {
@@ -523,10 +628,11 @@ function suggestablesOf(language: Language): Suggestable[] {
     return known;
   }
   const seen = new Set<string>();
-  const found = clips.flatMap((clip) => {
-    if (!isSearchedByText(clip, language)) {
-      return [];
-    }
+  const spoken = [
+    ...clipsOfStations(language),
+    ...clipsOfOtherVoices(language),
+  ];
+  const found = spoken.flatMap((clip) => {
     const text = normalised(clip.text);
     if (text === "" || seen.has(text)) {
       return [];
