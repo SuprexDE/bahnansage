@@ -1,6 +1,6 @@
 # Changes
 
-## Unreleased
+## 1.5.0
 
 - The search understands other spellings: "Muenchen" finds "München", "Sankt Pauli" finds "St. Pauli", "Bhf" finds "Bahnhof", and "badhomburg" finds "Bad Homburg"
 - If nothing fits, the search shows blocks that are spelled similarly, so "Hamurg" finds Hamburg. The same goes for the stations of the live trains and templates
