@@ -1,6 +1,6 @@
 # Changes
 
-## Unreleased
+## 1.4.0
 
 - The search finds blocks of all voices, whichever voice is chosen. Choosing a voice shows its blocks again
 - The search also finds parts of words, such as "Alarm" in "Feueralarm"
