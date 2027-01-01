@@ -15,6 +15,16 @@ import {
   type Language,
   type Voice,
 } from "./knownClips";
+import {
+  isSpoken,
+  matches,
+  mistakesOf,
+  rankOf,
+  searchableOf,
+  similarWords,
+  wantedOf,
+  type Searchable,
+} from "./searching";
 
 export * from "./knownClips";
 
@@ -301,36 +311,26 @@ export function folded(text: string): string {
     .trim();
 }
 
-interface Searchable {
+interface Entry extends Searchable {
   clip: Clip;
-  text: string;
-  code: string;
-  names: string;
-  all: string;
 }
 
-const shortestInside = 3;
+const entriesByVoice = new Map<string | null, readonly Entry[]>();
 
-const searchableByVoice = new Map<string | null, readonly Searchable[]>();
-
-function searchableClips(voice: string | null): readonly Searchable[] {
-  const known = searchableByVoice.get(voice);
+function entriesOf(voice: string | null): readonly Entry[] {
+  const known = entriesByVoice.get(voice);
   if (known !== undefined) {
     return known;
   }
-  const made = (clipsByVoice.get(voice) ?? []).map((clip) => {
-    const text = folded(clip.text);
-    const code = folded(clip.code);
-    const names = ` ${text} ${folded(clip.official)}`;
-    return {
-      clip,
-      text,
-      code,
-      names,
-      all: `${names} ${code}`,
-    };
-  });
-  searchableByVoice.set(voice, made);
+  const made = (clipsByVoice.get(voice) ?? []).map((clip) => ({
+    clip,
+    ...searchableOf(
+      folded(clip.text),
+      folded(clip.official),
+      folded(clip.code),
+    ),
+  }));
+  entriesByVoice.set(voice, made);
   return made;
 }
 
@@ -349,67 +349,105 @@ function isFor(clip: Clip, language: Language): boolean {
   return !isStationGong || (clip.key === frenchGong) === (language === "fr");
 }
 
-function startsWord({ all }: Searchable, word: string): boolean {
-  return all.includes(` ${word}`);
-}
+type Wish = Omit<ClipFilter, "voice">;
 
-function hasWord(entry: Searchable, word: string): boolean {
-  return (
-    startsWord(entry, word) ||
-    (word.length >= shortestInside && entry.names.includes(word))
+function offeredFor(
+  entries: readonly Entry[],
+  { language, group }: Wish,
+): Entry[] {
+  return entries.filter(
+    ({ clip }) =>
+      (group === null || clip.group === group) &&
+      (language === null || isFor(clip, language)),
   );
 }
 
-function rank(
-  entry: Searchable,
-  wanted: string,
-  words: readonly string[],
-): number {
-  if (entry.text === wanted || entry.code === wanted) {
-    return 0;
-  }
-  if (entry.text.startsWith(wanted)) {
-    return 1;
-  }
-  return words.every((word) => startsWord(entry, word)) ? 2 : 3;
-}
-
-function matching(
-  searchable: readonly Searchable[],
-  { text, language, group }: Omit<ClipFilter, "voice">,
+function sorted(
+  ranked: readonly { entry: Entry; rank: number }[],
+  text: string,
 ): Clip[] {
-  const wanted = folded(text);
-  const words = wanted === "" ? [] : wanted.split(" ");
-  const found = searchable.filter(
-    (entry) =>
-      (group === null || entry.clip.group === group) &&
-      (language === null || isFor(entry.clip, language)) &&
-      words.every((word) => hasWord(entry, word)),
+  const typed = text.trim().toLowerCase();
+  const asTyped = new Set(
+    ranked
+      .map(({ entry }) => entry)
+      .filter(({ clip }) => clip.text.toLowerCase().startsWith(typed)),
   );
-  if (words.length === 0) {
-    return found.map(({ clip }) => clip);
-  }
-  return found
-    .map((entry) => ({ entry, rank: rank(entry, wanted, words) }))
-    .sort(
+  const spellingOf = (entry: Entry) => (asTyped.has(entry) ? 0 : 1);
+  const lengthOf = ({ texts }: Entry) => texts[0]?.length ?? 0;
+  return ranked
+    .toSorted(
       (a, b) =>
         a.rank - b.rank ||
-        a.entry.text.length - b.entry.text.length ||
-        a.entry.text.localeCompare(b.entry.text, "de"),
+        spellingOf(a.entry) - spellingOf(b.entry) ||
+        lengthOf(a.entry) - lengthOf(b.entry) ||
+        a.entry.clip.text.localeCompare(b.entry.clip.text, "de"),
     )
     .map(({ entry }) => entry.clip);
 }
 
-export function findClips({ voice = null, ...wanted }: ClipFilter): Clip[] {
-  return matching(searchableClips(voice), wanted);
+function matching(entries: readonly Entry[], wish: Wish): Clip[] {
+  const offered = offeredFor(entries, wish);
+  const text = folded(wish.text);
+  if (text === "") {
+    return offered.map(({ clip }) => clip);
+  }
+  const wanted = wantedOf(text);
+  const found = offered.filter((entry) => matches(entry, wanted));
+  const areCodesFirst =
+    wish.group !== null || !found.some((entry) => isSpoken(entry, wanted));
+  return sorted(
+    found.map((entry) => ({
+      entry,
+      rank: rankOf(entry, wanted, areCodesFirst),
+    })),
+    wish.text,
+  );
+}
+
+function similar(entries: readonly Entry[], wish: Wish): Clip[] {
+  const text = folded(wish.text);
+  if (text === "") {
+    return [];
+  }
+  const offered = offeredFor(entries, wish);
+  const vocabulary = new Set(offered.flatMap(({ names }) => names.split(" ")));
+  const wanted = similarWords(wantedOf(text), vocabulary);
+  const found = offered
+    .map((entry) => ({ entry, rank: mistakesOf(entry.names, wanted) }))
+    .filter(({ rank }) => rank !== Infinity);
+  const fewest = found.reduce(
+    (least, { rank }) => Math.min(least, rank),
+    Infinity,
+  );
+  const nearest = found.filter(({ rank }) => rank === fewest);
+  return sorted(
+    nearest.map(({ entry }) => {
+      const isInText = entry.texts.some(
+        (own) => mistakesOf(` ${own}`, wanted) === fewest,
+      );
+      return { entry, rank: isInText ? 0 : 1 };
+    }),
+    wish.text,
+  );
+}
+
+export function findClips({ voice = null, ...wish }: ClipFilter): Clip[] {
+  const entries = entriesOf(voice);
+  const found = matching(entries, wish);
+  return found.length > 0 ? found : similar(entries, wish);
+}
+
+function entriesOfAllVoices(language: Language): Entry[] {
+  const offered = [null, ...voicesIn(language).map(({ id }) => id)];
+  return offered.flatMap(entriesOf);
 }
 
 export function findInAllVoices(text: string, language: Language): Clip[] {
-  const offered = [null, ...voicesIn(language).map(({ id }) => id)];
-  const ranked = matching(offered.flatMap(searchableClips), {
-    text,
-    language,
-    group: null,
-  });
-  return withoutRepeated(ranked);
+  const wish = { text, language, group: null };
+  return withoutRepeated(matching(entriesOfAllVoices(language), wish));
+}
+
+export function findSimilar(text: string, language: Language): Clip[] {
+  const wish = { text, language, group: null };
+  return withoutRepeated(similar(entriesOfAllVoices(language), wish));
 }

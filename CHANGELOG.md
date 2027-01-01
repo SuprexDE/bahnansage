@@ -1,5 +1,11 @@
 # Changes
 
+## Unreleased
+
+- The search understands other spellings: "Muenchen" finds "München", "Sankt Pauli" finds "St. Pauli", "Bhf" finds "Bahnhof", and "badhomburg" finds "Bad Homburg"
+- If nothing fits, the search shows blocks that are spelled similarly, so "Hamurg" finds Hamburg. The same goes for the stations of the live trains and templates
+- Better order of the hits: whole words come before longer ones, and "Uhr" shows the times before the station with this code
+
 ## 1.4.0
 
 - The search finds blocks of all voices, whichever voice is chosen. Choosing a voice shows its blocks again

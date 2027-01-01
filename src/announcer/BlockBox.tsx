@@ -12,6 +12,7 @@ import { soundOf } from "./sounds";
 import {
   findClips,
   findInAllVoices,
+  findSimilar,
   firstVoice,
   folded,
   groupsOf,
@@ -101,23 +102,25 @@ function asksForPauses(text: string): boolean {
 
 function searched(text: string, language: Language) {
   const words = text.trim().split(/\s+/);
-  const starts = new Set([
-    0,
-    words.length - 3,
-    words.length - 2,
-    words.length - 1,
-  ]);
-  for (const start of starts) {
-    if (start < 0) {
-      continue;
-    }
-    const wanted = words.slice(start).join(" ");
-    const found = findInAllVoices(wanted, language);
+  const whole = words.join(" ");
+  const last = words.at(-1) ?? "";
+  const endings = [3, 2, 1]
+    .filter((count) => count < words.length)
+    .map((count) => words.slice(-count).join(" "));
+  const attempts = [
+    { wanted: whole, isSimilar: false },
+    { wanted: whole, isSimilar: true },
+    ...endings.map((wanted) => ({ wanted, isSimilar: false })),
+    { wanted: last, isSimilar: true },
+  ];
+  for (const attempt of attempts) {
+    const find = attempt.isSimilar ? findSimilar : findInAllVoices;
+    const found = find(attempt.wanted, language);
     if (found.length > 0) {
-      return { wanted, found };
+      return { ...attempt, found };
     }
   }
-  return { wanted: words.at(-1) ?? "", found: [] };
+  return { wanted: last, found: [], isSimilar: false };
 }
 
 export const BlockBox = memo(function BlockBox({
@@ -148,12 +151,13 @@ export const BlockBox = memo(function BlockBox({
   const shown = shownAtOnce * (isSame ? extra.pages : 1);
   const isSearching = text.trim() !== "" && text !== browsedPast;
   const [isFolded, setFolded] = useState(false);
-  const { wanted, found } = useMemo(
+  const { wanted, found, isSimilar } = useMemo(
     () =>
       isSearching
         ? searched(text, language)
         : {
             wanted: "",
+            isSimilar: false,
             found:
               chosenGroup === "pause"
                 ? []
@@ -176,7 +180,7 @@ export const BlockBox = memo(function BlockBox({
   );
   const total = found.length + (isListingPauses ? pauses.length : 0);
   const count = isSearching
-    ? `${counted(total, "block")} for "${wanted}"`
+    ? `${counted(total, "block")} ${isSimilar ? "similar to" : "for"} "${wanted}"`
     : counted(total, "block");
   const choose = (next: Category) => {
     setGroup(next);
